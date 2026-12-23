@@ -7,7 +7,7 @@ inputs are excited and give those at which the outputs are. The experiments that
 input with its model hold the behaviour text; the others compare with the plain function."""
 import random
 
-from ip import IP, Port, Experiment, at
+from ip import IP, Port, Experiment, Pitfall, Remark, at
 
 
 def ones(bitstring, t0=0):
@@ -177,10 +177,10 @@ later at the earliest, and its word has at most 15 more bits.""",
                "The stage gives its bit no weight; the sender does. Sent LSB first, the first stage separates the even addresses from the odd ones, and the leaves, counted branch 0 before branch 1, are in bit-reversed order: 0, 4, 2, 6, 1, 5, 3, 7 for 3 bits. Sent MSB first, the first stage separates the lower half from the upper half, and the leaves are in the order 0, 1, 2, .., 7.",
                "The quiescent cells (84, 313) and (82, 319)..(84, 319) on the sheet touch no signal; they are not part of the circuit. What they mark is not known."],
         sheet="Box “THE SERIAL DECODER REV.3”; inputs “HEAD” and “F[0:N]”, outputs from north to south “HEAD×F[0]” and “F[1:N]×F[0]”, both with a bar over the last “F[0]” (NOT), then “HEAD×F[0]” and “F[1:N]×F[0]” without it; “NOTE: Input address should be passed in Little Endian bit order.”",
-        findings=["The caption's “Little Endian bit order” is no property of the circuit. The first bit in time selects the branch, whatever its weight: a tree of stages works LSB first and MSB first alike, only the order of its outputs differs. MSB first puts them in counting order.",
-                  "Two strobes 3 generations apart, both with d0 = 1, damage the circuit for good: a wrong cell is built and STB0 never fires again.",
-                  "Two words with d0 = 1 exactly 17 generations apart leave the switch reversed for good, without a sign. Keep 18 or more.",
-                  "A word with d0 = 1 may have 16 bits at most, d0 included. Bits beyond that come out on the wrong output, Q0."],
+        findings=[Remark("The caption's “Little Endian bit order” is no property of the circuit. The first bit in time selects the branch, whatever its weight: a tree of stages works LSB first and MSB first alike, only the order of its outputs differs. MSB first puts them in counting order."),
+                  Pitfall("Two strobes 3 generations apart, both with d0 = 1, damage the circuit for good: a wrong cell is built and STB0 never fires again."),
+                  Pitfall("Two words with d0 = 1 exactly 17 generations apart leave the switch reversed for good, without a sign. Keep 18 or more."),
+                  Pitfall("A word with d0 = 1 may have 16 bits at most, d0 included. Bits beyond that come out on the wrong output, Q0.")],
         experiments=ex)
 
 
@@ -241,8 +241,8 @@ With the ones of D at least 2 generations apart S is 0 whenever D is 1, and
 STB0(t+16) = STB(t) AND NOT D(t). The text is exact for every input stream.""",
         limits=["A run of ones in D of even length leaves the cell (91, 361) standing; from then on a 1 in D blocks the strobe one generation after it instead of its own. In a decoder this cannot occur: the last stage gets one bit a word."],
         sheet="In the box “THE SERIAL DECODER REV.3”, captioned “FINAL STAGE”; inputs “HEAD” and “F”, outputs “HEAD×F” with a bar over the “F” (NOT) and “F”.",
-        findings=["Q1 is not gated by the strobe: every 1 on D comes out on Q1, with or without a strobe.",
-                  "Two ones of D in consecutive generations leave the circuit in a wrong state: from then on STB0 is no longer blocked by the D of its own generation."],
+        findings=[Pitfall("Q1 is not gated by the strobe: every 1 on D comes out on Q1, with or without a strobe."),
+                  Pitfall("Two ones of D in consecutive generations leave the circuit in a wrong state: from then on STB0 is no longer blocked by the D of its own generation.")],
         experiments=ex)
 
 
@@ -306,8 +306,8 @@ The text is exact for every input stream, from generation 0 after rest on.""",
         limits=["The word length is fixed by the three delays. Bits after the eighth are not looked at."],
         notes=["The circuit gives the bits no weight: LSB first and MSB first work alike, as long as both words use the same order."],
         sheet="Box “SERIAL COMPARATOR”; inputs “CLK”, “A”, “B”, outputs “CLK” and “A=B”; the formulas “A = A(t)”, “B = B(t)”, “F(t) = A⊙B”, “G1 = F(t)×F(t-1)”, “G2 = G1(t)×G1(t-2)”, “G3 = G2(t)×G2(t-4)”, “G3 → A(t-n) = B(t-n), n∈[0, 8)”.",
-        findings=["The input captioned “CLK” is a strobe, not a clock: one pulse a word, in the generation of the first bits. A generation early or late, a bit of the neighbouring words is compared in place of one of the words' own, and equal words can count as different.",
-                  "The circuit tests equality only. It does not say which word is larger."],
+        findings=[Pitfall("The input captioned “CLK” is a strobe, not a clock: one pulse a word, in the generation of the first bits. A generation early or late, a bit of the neighbouring words is compared in place of one of the words' own, and equal words can count as different."),
+                  Remark("The circuit tests equality only. It does not say which word is larger.")],
         experiments=ex)
 
 
@@ -366,7 +366,7 @@ def linear_detector():
         behaviour=DETECTOR_BEHAVIOUR.format(lat=lat),
         limits=["The sequence is fixed by the cells: a tap in row 427 stands for a 1, one in row 429 for a 0. Moving a tap to the other rail changes the bit.", "Length and latency grow in proportion to the sequence: 4 cells and 6 generations a bit."],
         sheet="In the box “SERIAL PATTERN DETECTOR”, captioned “LINEAR”; no port captions.",
-        findings=["Read from west to east, the word drawn in the input wire is 1 1 1 0 1 1 0 1. That is the reverse of the sequence detected: on a wire that runs east the easternmost cell arrives first, and the sequence is 1 0 1 1 0 1 1 1 in order of arrival."],
+        findings=[Remark("Read from west to east, the word drawn in the input wire is 1 1 1 0 1 1 0 1. That is the reverse of the sequence detected: on a wire that runs east the easternmost cell arrives first, and the sequence is 1 0 1 1 0 1 1 1 in order of arrival.")],
         experiments=ex)
 
 
@@ -390,8 +390,8 @@ def tree_detector():
         limits=["The sequence is fixed by the cells: by the choice of the detectors of two bits and of the delays."],
         notes=["The same function as the linear detector, 13 generations faster and 15 cells long instead of 33."],
         sheet="In the box “SERIAL PATTERN DETECTOR”, captioned “CONVOLUTION TREE”; no port captions. A drawing beside it shows the word in the input wire, brackets that join its bits 0 and 3, 1 and 4, 2 and 6, where the pairs begin, and four “×” for the ANDs.",
-        findings=["The caption “CONVOLUTION TREE” is wrong: nothing is summed or weighted. The circuit is a tree of ANDs over detectors of two bits, with the same function as the linear detector.",
-                  "Read from west to east, the word drawn in the input wire is 1 1 1 0 1 1 0 1. That is the reverse of the sequence detected: on a wire that runs east the easternmost cell arrives first, and the sequence is 1 0 1 1 0 1 1 1 in order of arrival."],
+        findings=[Remark("The caption “CONVOLUTION TREE” is wrong: nothing is summed or weighted. The circuit is a tree of ANDs over detectors of two bits, with the same function as the linear detector."),
+                  Remark("Read from west to east, the word drawn in the input wire is 1 1 1 0 1 1 0 1. That is the reverse of the sequence detected: on a wire that runs east the easternmost cell arrives first, and the sequence is 1 0 1 1 0 1 1 1 in order of arrival.")],
         experiments=ex)
 
 
@@ -433,7 +433,7 @@ t counts from rest, inputs before generation 0 count as 0. Only Y00 needs the st
 its inverter gives no ones for the time before generation 0.""",
         limits=["Y00 is 1 every generation while the input is 0; from rest it begins at generation 15."],
         sheet="In the box “SERIAL PATTERN DETECTOR”, left part of “CONVOLUTION TREE”; the four circuits are captioned “0 0”, “0 1”, “1 0”, “1 1” from north to south.",
-        findings=["The detector of 00 fires on an idle line: with no input Y00 is 1 in every generation, from 15 generations after rest on."],
+        findings=[Remark("The detector of 00 fires on an idle line: with no input Y00 is 1 in every generation, from 15 generations after rest on.")],
         experiments=[
             Experiment("every pair", drive={k: [t + 16 for t in v] for k, v in drive(demo).items()}, expect=expect("0" * 16 + demo, 48), run=48, show=True, note="0011010 in order of arrival, from generation 16 on, on all four inputs."),
             Experiment("random stream", drive=drive(s), expect=expect(s, 1020), run=1020, note="1000 random bits from generation 0 on."),
@@ -552,10 +552,10 @@ The first text also gives the results outside the valid range.""",
                 "Each START needs its STOP and the other way round, START first or both together. A STOP without a START gives 31 and starts a burst; the circuit has no reset, and later results can be wrong."],
         notes=["The cell (309, 427) is toggled by every STOP, through the crossing (308, 428). Nothing depends on it."],
         sheet="Box “TIME COUNTER”; inputs “CLK1”, “CLK2”, outputs “CLK” and “TIME: u5 BE” (unsigned, 5 bits, big endian); “Valid for CLK2-CLK1 < 32f, CLK1-CLK2 > 12f”, where “f” is a generation.",
-        findings=["The caption's “u5 BE” promises the most significant bit first. That is wrong: the number leaves LSB first. An interval of 13 comes out as 1 0 1 1 0 in order of time.",
-                  "A STOP without a START, or before it, gives 31 and can leave the counter in a wrong state: later intervals are then measured wrong, and there is no reset.",
-                  "A START 1 to 12 generations after a STOP can falsify the next result without a sign. Keep 13 or more.",
-                  "An interval of 32 or more is given modulo 32, without an overflow signal."],
+        findings=[Pitfall("The caption's “u5 BE” promises the most significant bit first. That is wrong: the number leaves LSB first. An interval of 13 comes out as 1 0 1 1 0 in order of time."),
+                  Pitfall("A STOP without a START, or before it, gives 31 and can leave the counter in a wrong state: later intervals are then measured wrong, and there is no reset."),
+                  Pitfall("A START 1 to 12 generations after a STOP can falsify the next result without a sign. Keep 13 or more."),
+                  Pitfall("An interval of 32 or more is given modulo 32, without an overflow signal.")],
         experiments=ex)
 
 

@@ -107,12 +107,13 @@ follows the name. A model's entity is named after the id (`Model("address_decode
   the entry replaces. Example: `Captioned “TIME COUNTER”; inputs “CLK1”, “CLK2”, outputs “CLK”
   and “TIME: u5 BE”; “Valid for CLK2-CLK1 < 32f, CLK1-CLK2 > 12f”.` Every IP has one.
 * `findings`: what a user of the circuit gets wrong by trusting the caption, the name or
-  intuition. Short, one or two sentences each, no more than four; shown in bold red under the
-  drawing. What belongs there:
-  - the caption is wrong or misleading in standard terms (bit order, a number, a name);
-  - behaviour that contradicts the name (a latch that toggles, a carry that is lost);
-  - an input that damages the circuit for good, or loses data without a sign;
-  - a start-up output nobody asked for.
+  intuition. Short, one or two sentences each, about four; shown under the drawing. Each is one of
+  two kinds (`ip.py`), and one sentence is never both: split it.
+  - `Pitfall`, bold and red: following the caption, the name or intuition gives wrong data (a bit
+    order captioned the wrong way round, a carry that is lost), loses data, damages the circuit,
+    or brings output nobody asked for (at start-up, for example).
+  - `Remark`, in normal type: what a caption or a name means in standard terms, or a property that
+    explains the circuit. Nothing goes wrong for want of it.
   Each must be held by an experiment of the IP. Routine limits stay in `limits`, open questions
   in `notes`. No finding is invented to fill the field: leave it empty where there is none.
 * Everywhere else (name, summary, ports, function, truth, timing, operation, behaviour, limits,

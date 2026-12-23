@@ -8,7 +8,7 @@ and written)."""
 import random
 
 import sheet as S
-from ip import IP, Port, Experiment, at
+from ip import IP, Port, Experiment, Pitfall, Remark, at
 
 
 def lsb_first(v, n=8):
@@ -191,10 +191,10 @@ With a setting that does not change: Q(g) = D(g - 115 - N), N = sum of s[k] 2^k.
                 "The next LOAD acts on data that have not yet passed the stages. A word of n bits that starts with a LOAD pulse keeps its delay N in all of its bits if the next one comes N + n + 11 generations or more later (and at least 28).",
                 "On the sheet the inverting cells are excited already. From full quiescence each stage's memory toggles six times in generations 7 to 23 and ends at 0; the experiments send the first LOAD at generation 40."],
         sheet="Captioned “DYNAMIC DELAY”; inputs “DATA” (here D), “CTL: u8 BE” (N) and “CLK” (LOAD), outputs “DATA” (Q) and “CLK” (LOAD_OUT).",
-        findings=["N is sent LSB first: the bit of weight 1 comes in the generation of LOAD. The caption's “BE” is wrong for the order in time; a word sent MSB first sets another delay (5 becomes 160).",
-                  "LOAD, captioned “CLK”, is no clock: one pulse latches N, which then holds without further pulses.",
-                  "LOAD pulses less than 28 generations apart can leave a wrong delay without a sign: at 27, the words 0, 255, 0 leave N = 255.",
-                  "A new N acts at once on data still inside the line: in a stream some bits are lost when a stage's loop is switched in, and some come out twice when it is switched out."],
+        findings=[Pitfall("N is sent LSB first: the bit of weight 1 comes in the generation of LOAD. The caption's “BE” is wrong for the order in time; a word sent MSB first sets another delay (5 becomes 160)."),
+                  Remark("LOAD, captioned “CLK”, is no clock: one pulse latches N, which then holds without further pulses."),
+                  Pitfall("LOAD pulses less than 28 generations apart can leave a wrong delay without a sign: at 27, the words 0, 255, 0 leave N = 255."),
+                  Pitfall("A new N acts at once on data still inside the line: in a stream some bits are lost when a stage's loop is switched in, and some come out twice when it is switched out.")],
         experiments=ex)
 
 
@@ -293,10 +293,11 @@ From rest S also fires at 7-9, 21-23, 35-37, 49-51, 109-111, 123-125, 137-139 an
                 "The start bit goes with A alone: on both inputs it is a sum of two ones and becomes a one in the first guard bit.",
                 "From full quiescence the output carries eight groups of three spurious ones, the last at generation 153. On the sheet the inverting cells are already excited and there are none."],
         sheet="Captioned “8-BIT ADDER”; inputs “A” and “B”, output “S”. “NOTE: Input data should be passed in Big Endian bit order.” “NOTE: It's possible to pass pre-flight ES (if needed) with signal A.”",
-        findings=["Both inputs and the sum are LSB first: the bit of weight 1 is the first in time. The caption's “Big Endian bit order” is wrong for the order in time.",
-                  "The carry out of A + B = 256 is lost when A and B are odd: 255 + 1 gives 0, without a ninth bit, while 128 + 128 gives 256.",
-                  "A start bit is possible on A alone; it leaves S 157 generations later, ahead of the sum. On both inputs the two are added: the start bit vanishes and a one stands in the first guard bit.",
-                  "From rest, with every signal taken out, S sends eight groups of three ones between generations 7 and 153 with no input at all."],
+        findings=[Pitfall("Both inputs and the sum are LSB first: the bit of weight 1 is the first in time. The caption's “Big Endian bit order” is wrong for the order in time."),
+                  Pitfall("The carry out of A + B = 256 is lost when A and B are odd: 255 + 1 gives 0, without a ninth bit, while 128 + 128 gives 256."),
+                  Remark("A start bit may be sent on A: it leaves S 157 generations later, ahead of the sum."),
+                  Pitfall("A start bit on both inputs is added like data: it vanishes, and a one stands in the first guard bit."),
+                  Pitfall("From rest, with every signal taken out, S sends eight groups of three ones between generations 7 and 153 with no input at all.")],
         experiments=ex)
 
 
@@ -414,10 +415,10 @@ At the ports: x[11:8] = ones, x[15:12] = tens, x[19:16] = hundreds of b, sent in
         notes=["Open: the gate at (114, 426) combines the four marks of the train that runs along rows 432 and 433 with the first bit of the corrected digits, and the inverted result gates the adder's last carry at (108, 424). For the digits that occur in a conversion of a byte no case was found in which it changes the result; its purpose is not settled.",
                "Frames with more than eight data bits are not covered by an experiment."],
         sheet="Captioned “BIN > BCD”, with three drawings of bit rows: “INPUT (8 bit)” with “msb”, “lsb”, “binary” and “PF”; “OUTPUT (12 bit)” with “d3”, “d2”, “d1”, “msb”, “lsb” and “PF”; “INTERNAL DATA VECTOR (23 bit)” with “d3”, “d2”, “d1”, “binary” and “PF”. “PF” is the start bit, the two boxes beside it are the guard bits.",
-        findings=["The drawings show the bits in the reverse of their order in time. Sent first are the start bit (“PF”) and the guard bits, then the LSB; at the output the ones (“d1”) come first, the hundreds (“d3”) last, each digit LSB first.",
-                  "A word without a start bit is not ignored: its first one is taken for the start bit, and the wrong number comes out (178 gives 11).",
-                  "Ones in the two guard bits block the converter for good: after 255 sent without a start bit, correct frames give no output either.",
-                  "The shortest frame period is 1703 generations. A frame that comes 1702 after the last one is lost without a sign."],
+        findings=[Pitfall("The drawings show the bits in the reverse of their order in time. Sent first are the start bit (“PF”) and the guard bits, then the LSB; at the output the ones (“d1”) come first, the hundreds (“d3”) last, each digit LSB first."),
+                  Pitfall("A word without a start bit is not ignored: its first one is taken for the start bit, and the wrong number comes out (178 gives 11)."),
+                  Pitfall("Ones in the two guard bits block the converter for good: after 255 sent without a start bit, correct frames give no output either."),
+                  Pitfall("The shortest frame period is 1703 generations. A frame that comes 1702 after the last one is lost without a sign.")],
         experiments=ex)
 
 

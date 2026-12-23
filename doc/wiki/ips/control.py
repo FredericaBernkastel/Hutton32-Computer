@@ -6,7 +6,7 @@ The `*_model` functions are the `behaviour` fields as Python: the experiments co
 output with them on random streams."""
 import random
 
-from ip import IP, Port, Experiment, at
+from ip import IP, Port, Experiment, Pitfall, Remark, at
 
 
 def stream(seed, p, t0, t1):
@@ -73,7 +73,7 @@ start: s = 0; signals before generation 0 are 0. No start-up transient.""",
         limits=["There is no reset: the output that is selected is known only from the number of CTL pulses since the pattern was loaded.",
                 "The signal on CTL must be 0 at rest. A level of 1 switches every generation."],
         sheet="Box “SIGNAL ROUTER”, captioned “1-2”; inputs “CTL” and “DATA”. The outputs have no captions.",
-        findings=["CTL is not a select level: its value does not name an output. Every 1 on it switches to the other output, so CTL held at 1 deals the bits of DATA out to the two outputs in turn."],
+        findings=[Remark("CTL is not a select level: its value does not name an output. Every 1 on it switches to the other output, so CTL held at 1 deals the bits of DATA out to the two outputs in turn.")],
         experiments=[
             ex("one switch", [30], ones, 70, show=True, also=["G0", "G1"], note="DATA is 1 at generations 10 to 49, one CTL pulse at 30: the bit of generation 31 is the last on Y0, the bit of 32 the first on Y1."),
             ex("no CTL pulse", [], stream(1, .5, 5, 60), 80, note="Every bit goes to Y0."),
@@ -134,8 +134,8 @@ write a@g, p@g for the values after all pulses at generations <= g. For DATA(t) 
         limits=["CTL pulses in consecutive generations: bits of DATA appear on two outputs or on none. The behaviour is still determined; see the exact model.",
                 "There is no reset: the selected output is known only from the number of CTL pulses since the pattern was loaded."],
         sheet="Box “SIGNAL ROUTER”, captioned “1-4”; inputs “CTL” and “DATA”. The outputs have no captions.",
-        findings=["CTL carries no output number, neither as a level nor as a serial word: only the count of its pulses selects.",
-                  "Two CTL pulses in consecutive generations are one generation too close: a bit of DATA sent then comes out on two outputs, and in a longer run of pulses bits come out on none. The 1:2 demultiplexer has no such limit."],
+        findings=[Remark("CTL carries no output number, neither as a level nor as a serial word: only the count of its pulses selects."),
+                  Pitfall("Two CTL pulses in consecutive generations are one generation too close: a bit of DATA sent then comes out on two outputs, and in a longer run of pulses bits come out on none. The 1:2 demultiplexer has no such limit.")],
         experiments=[
             ex("one round", [30, 50, 70, 90], list(range(10, 110)), 150, show=True, note="DATA is 1 at generations 10 to 109; CTL pulses at 30, 50, 70 and 90 lead it through Y1, Y2, Y3 and back to Y0."),
             ex("CTL alone", [10, 30, 50, 70], [], 120, note="A CTL pulse never reaches an output."),
@@ -176,8 +176,8 @@ start: signals before generation 0 are 0. No start-up transient.""",
         limits=["Both outputs must be continued by a wire or ended by a confluent cell. On the sheet (329, 27) and (326, 24) point at ground, and a signal there builds cells: the last cell stays excited for 5 generations, and a single signal appends one cell to the wire. The experiments put confluent cells at (330, 27) and (326, 23).",
                 "b in the same generation as A meets the previous bit of A."],
         sheet="Box “AND-PASS”; “A” on the west and on the east side, “b” on the south, “A×b” on the north. The sign × stands for AND.",
-        findings=["A and b in the same generation do not meet: b must arrive one generation after the bit of A it belongs to. Otherwise it is combined with the bit of A before.",
-                  "Do not leave an output open, as it is on the sheet: the first pulse that reaches an open end adds a cell to the wire."],
+        findings=[Pitfall("A and b in the same generation do not meet: b must arrive one generation after the bit of A it belongs to. Otherwise it is combined with the bit of A before."),
+                  Pitfall("Do not leave an output open, as it is on the sheet: the first pulse that reaches an open end adds a cell to the wire.")],
         experiments=[
             ex("truth table", at("0011", 16), at("0101", 17), 48, note="A = 0011 and, one generation later, b = 0101."),
             ex("streams", at(A, 16), at(B, 17), 48, show=True, note=f"A = {A} from generation 16, b = {B} from generation 17."),
@@ -217,8 +217,8 @@ every generation t:
 start: q = 0 (as on the sheet); signals before generation 0 are 0. No start-up transient.""",
         limits=["There is no reset: the state is known only from the number of pulses since the pattern was loaded."],
         sheet="Box “F-F”, the upper circuit; “on” and “off” are drawn as two captions that join in its one input wire. The output has no caption.",
-        findings=["There is no separate on and off. Both captions lead to the same wire, and a pulse there switches off if the output is on and on if it is off: an “on” sent twice ends in off.",
-                  "T is read in every generation, not at its edges: a T that stays 1 for several generations toggles in each of them."],
+        findings=[Pitfall("There is no separate on and off. Both captions lead to the same wire, and a pulse there switches off if the output is on and on if it is off: an “on” sent twice ends in off."),
+                  Remark("T is read in every generation, not at its edges: a T that stays 1 for several generations toggles in each of them.")],
         experiments=[
             ex("on and off", [10, 30], 60, show=True, also=["W"], note="Pulses at generations 10 and 30: Q is 1 at 18 to 37."),
             Experiment("the sheet's demonstration", expect={"Q": [9]}, run=40, quiesce=False, note="Two pulses in consecutive generations: on for one generation."),
@@ -275,9 +275,9 @@ With the loop full this is q(t + 1) = T(t) ? NOT q(t) : q(t) AND NOT R(t), and Q
         limits=["R does not win over T: both in the same generation invert the output, so a reset is certain only in a generation without T.",
                 "The loop's ones are part of the circuit. With the loop empty the first T pulse puts in a single one, and Q is 1 in every fifth generation only."],
         sheet="Box “F-F”, the lower circuit; inputs “on” and “off”. The output has no caption.",
-        findings=["The input captioned “on” does not switch on, it toggles: a second pulse there while the output is on switches it off. Pulses at generations 10 and 30 give an output that is on from 19 to 38 only.",
-                  "R does not override T: both in the same generation switch the output on if it was off.",
-                  "The ones at the output are stored in a loop, not made. A pattern loaded with the loop empty gives Q only once in 5 generations after the first T."],
+        findings=[Pitfall("The input captioned “on” does not switch on, it toggles: a second pulse there while the output is on switches it off. Pulses at generations 10 and 30 give an output that is on from 19 to 38 only."),
+                  Pitfall("R does not override T: both in the same generation switch the output on if it was off."),
+                  Pitfall("The ones at the output are stored in a loop, not made. A pattern loaded with the loop empty gives Q only once in 5 generations after the first T.")],
         experiments=[
             ex("toggle and reset", [10], [30], 60, show=True, also=["W"], note="T at generation 10, R at 30: Q is 1 at 19 to 38."),
             Experiment("the sheet's demonstration", expect={"Q": [10]}, run=40, quiesce=False, note="The two pulses drawn on the sheet, R one generation after T."),
@@ -321,7 +321,7 @@ every generation t:
 start: X before generation 0 is 0. The outputs are 0 from rest: no start-up transient.""",
         limits=["None at the ports: every stream of bits is accepted, also from the first generation after all signals were taken out."],
         sheet="Box “EDGE TRIGGER”; outputs “POSEDGE” and “NEGEDGE”. The input has no caption.",
-        findings=["The two outputs do not have the same delay from the edge: POSEDGE fires 17 generations after the first 1, NEGEDGE 16 generations after the first 0, because it marks the last 1. For a pulse of one generation both fire in the same generation."],
+        findings=[Remark("The two outputs do not have the same delay from the edge: POSEDGE fires 17 generations after the first 1, NEGEDGE 16 generations after the first 0, because it marks the last 1. For a pulse of one generation both fire in the same generation.")],
         experiments=[
             ex("runs of ones", at("0111100101100011101", 10), 60, show=True, note="X = 0111100101100011101 from generation 10."),
             Experiment("the sheet's demonstration", expect={"POSEDGE": [18, 20], "NEGEDGE": [18, 23]}, run=48, quiesce=False, note="The signal drawn on the sheet, in time order 1 0 1 1 1 1: a run of one and a run of four, one generation apart."),
@@ -361,8 +361,8 @@ start: A and B before generation 0 are 0. If all signals were taken out at gener
 cells at rest are not excited), S is in addition 1 at t = 10, 11, 12; as drawn on the sheet it is not.""",
         limits=["From rest the output S carries three spurious ones, at generations 10 to 12: the inverter (277, 111) sees zeros until the XNOR cell's first ones reach it."],
         sheet="Box “HALF-ADDER”; “S” and “C” on the input side as well as on the output side, S above C.",
-        findings=["The captions on the input side are misleading: the inputs are two equal addend bits, not a sum and a carry. Exchanging them changes nothing.",
-                  "Loaded with its wires empty, the circuit sends three ones at S that no input asked for, at generations 10 to 12. A circuit behind it that counts or toggles has taken three pulses."],
+        findings=[Remark("The captions on the input side are misleading: the inputs are two equal addend bits, not a sum and a carry. Exchanging them changes nothing."),
+                  Pitfall("Loaded with its wires empty, the circuit sends three ones at S that no input asked for, at generations 10 to 12. A circuit behind it that counts or toggles has taken three pulses.")],
         experiments=[
             ex("truth table", at("0011", 16), at("0101", 16), 48, note="A = 0011 and B = 0101, a bit a generation. The ones at generations 10 to 12 are the start from rest."),
             Experiment("streams", drive={"A": at(A, 16), "B": at(B, 16)}, expect={"S": [32 + i for i in range(10) if A[i] != B[i]], "C": [32 + i for i in range(10) if A[i] == B[i] == "1"]},
@@ -495,10 +495,10 @@ D(c + {k['f'] + 3} + i) = d[i] for i = 0..{n - 1}, both outputs 0 otherwise.""",
                 f"From rest, with all signals taken out, the first frame may start at generation {first}; an earlier start bit is not recognised. As drawn on the sheet, with the detector's inverters excited, a frame may start at once.",
                 f"The number of data bits is fixed by the circuit: {n}."],
         sheet=f"Box “HEAD SPLITTER”, the {'upper' if n == 8 else 'lower'} circuit, without captions of its own or of its ports. The line above it has a dot over each start bit and a bar under each group of {n} data bits of the demonstration, two frames whose data bits are all 1; the frame is explained in another box, “CHANNEL PACKET SPECIFICATION”. No bit order is stated here.",
-        findings=[f"A 1 in a guard bit stops the circuit for good: it is taken as a second start bit and gives a second strobe, the gate cell is not rebuilt, and no later frame gets a strobe. If it is the first guard bit, D is silent from then on as well; if it is the second, the start bits of later frames appear on D.",
-                  f"A start bit {per - 1} generations after the last one, one too early, is passed on as a data bit, and the next 1 of that frame is taken as the start bit in its place. If d0 and d1 of that frame are both 1, the circuit stops for good.",
-                  "The strobe marks d0, not the start bit: the line's 3 generations between the two are gone at the output" + ("." if n == 8 else ", counted in one column."),
-                  f"Loaded with its wires empty, the circuit sends three strobes that belong to no frame, at generations {k['h'] - 7} to {k['h'] - 5}."],
+        findings=[Pitfall(f"A 1 in a guard bit stops the circuit for good: it is taken as a second start bit and gives a second strobe, the gate cell is not rebuilt, and no later frame gets a strobe. If it is the first guard bit, D is silent from then on as well; if it is the second, the start bits of later frames appear on D."),
+                  Pitfall(f"A start bit {per - 1} generations after the last one, one too early, is passed on as a data bit, and the next 1 of that frame is taken as the start bit in its place. If d0 and d1 of that frame are both 1, the circuit stops for good."),
+                  Remark("The strobe marks d0, not the start bit: the line's 3 generations between the two are gone at the output" + ("." if n == 8 else ", counted in one column.")),
+                  Pitfall(f"Loaded with its wires empty, the circuit sends three strobes that belong to no frame, at generations {k['h'] - 7} to {k['h'] - 5}.")],
         experiments=[
             framed("two frames", shown, 10, per, 10 + 2 * per + 40, show=True, also=["CLOSE"], note=f"Data bits {shown[0]} and {shown[1]}, written d0 first, without a pause. Neither word reads the same in reverse."),
             Experiment("the sheet's demonstration", expect={"STB": [t + k["h"] for t in demo_t], "D": demo_f}, run=100, quiesce=False, note=f"Two frames whose {n} data bits are all 1."),

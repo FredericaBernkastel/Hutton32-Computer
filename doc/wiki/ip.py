@@ -57,6 +57,16 @@ class Experiment:
     load: tuple = None        # (x0, y0, x1, y1) to load instead of the IP's region
 
 
+class Pitfall(str):
+    """A negative finding, in red on the page: whoever follows the caption, the name or intuition
+    gets wrong data, loses data, damages the circuit, or has output nobody asked for."""
+
+
+class Remark(str):
+    """Any other finding, in the page's normal type: what a caption or a name means, a property
+    that explains the circuit. Nothing goes wrong for want of it."""
+
+
 @dataclass
 class IP:
     id: str
@@ -78,8 +88,13 @@ class IP:
     notes: list = field(default_factory=list)        # anything else worth saying (open questions too)
     sheet: str = ""                     # what the sheet calls the component, its ports and its terms,
                                         # quoted; the only place for the sheet's own words (TERMS.md)
-    findings: list = field(default_factory=list)     # what a user gets wrong by trusting the caption,
-                                        # the name or intuition; each held by an experiment
+    findings: list = field(default_factory=list)     # `Pitfall`s and `Remark`s: what is worth knowing
+                                        # before use; each held by an experiment
+
+    def __post_init__(self):
+        for f in self.findings:
+            if not isinstance(f, (Pitfall, Remark)):
+                raise TypeError(f"{self.id}: a finding is a Pitfall or a Remark: {f[:60]!r}")
 
     def port(self, name):
         for p in self.ports:

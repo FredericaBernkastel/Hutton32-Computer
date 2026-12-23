@@ -20,7 +20,7 @@ if __name__ == "__main__":
 import numpy as np  # noqa: E402
 
 import sheet as S  # noqa: E402
-from ip import IP, Port, Experiment, quiet, sheet  # noqa: E402
+from ip import IP, Port, Experiment, Pitfall, Remark, quiet, sheet  # noqa: E402
 
 GROUP = "7-segment"
 SEG = "GFEDCBA"                      # the order of the input wires, from west to east
@@ -139,9 +139,9 @@ def latch_a():
         summary="Holds one segment lit or dark in the presence of a single cell: T toggles it, RST turns it off. The latch of the first digit, drawn here at segment A.",
         sheet='The box is captioned “7-segment”; the latch has no caption of its own. Its inputs are branches of the wires captioned “A” and “RST”.',
         findings=[
-            "A pulse on T toggles the latch, it does not set it: a pulse to a lit segment turns it off.",
-            "RST works only through the light it reads back: a RST less than 13 generations after T is lost.",
-            "A second RST 1 to 14 generations after the first lights the segment again."],
+            Remark("A pulse on T toggles the latch, it does not set it: a pulse to a lit segment turns it off."),
+            Pitfall("RST works only through the light it reads back: a RST less than 13 generations after T is lost."),
+            Pitfall("A second RST 1 to 14 generations after the first lights the segment again.")],
         ports=[Port("T", "in", (31, 619), "last cell of the segment's input wire"), Port("RST", "in", (34, 620), "last cell of the reset wire"),
                Port("OUT", "out", (32, 615), "first cell of the segment's feed"), Port("GATE", "tap", (32, 616), "ground: dark; north-pointing ordinary cell: lit")],
         function="T(t) toggles GATE at t + 5; RST(t) removes GATE at t + 8 if GATE was excited at t - 7; OUT is 1 in every generation while GATE stands, from 2 generations after it is built until 1 after it is removed",
@@ -192,8 +192,8 @@ def latch_b():
         summary="Holds one segment in the presence of a single cell that switches a confluent cell between blocking and crossing: T toggles it, RST clears it unconditionally. The latch of the second and third digit, drawn here at segment F.",
         sheet='The box is captioned “7-segment”; the latch and the digits it belongs to have no caption of their own.',
         findings=[
-            "A pulse on T toggles the latch, it does not set it: a pulse to a lit segment turns it off.",
-            "T and RST in one generation neither light nor clear the latch reliably: T alone acts, so a dark latch lights and a lit one goes dark."],
+            Remark("A pulse on T toggles the latch, it does not set it: a pulse to a lit segment turns it off."),
+            Pitfall("T and RST in one generation neither light nor clear the latch reliably: T alone acts, so a dark latch lights and a lit one goes dark.")],
         ports=[Port("T", "in", (116, 629), "last cell of the segment's input wire"), Port("RST", "in", (118, 629), "reset wire, level with T"),
                Port("OUT", "out", (116, 623), "first cell of the segment's feed"), Port("GATE", "tap", (117, 624), "ground: dark; north-pointing ordinary cell: lit")],
         function="T(t) toggles GATE at t + 7; RST(t) clears it at t + 7; OUT(t + 2) = GATE(t)",
@@ -247,10 +247,10 @@ def digit_a():
         summary="A digit of seven latched segments, each toggled by a pulse on its own wire and all turned off by RST. The wires run around the digit and are not equalised: every segment has its own latency.",
         sheet='The box is captioned “7-segment”; the input wires are captioned “G”, “F”, “E”, “D”, “C”, “B”, “A” and “RST”.',
         findings=[
-            "A pulse on a segment input toggles the segment, it does not set it: without RST a new digit is the exclusive OR of the old and the new word.",
-            "The segments do not change together: from the input to the first lit cell it takes 30 generations (D) to 111 (B).",
-            "RST is lost on a segment that was lit too recently: with loads 31 generations apart instead of 32, segment C misses it and the next word turns C off.",
-            "Two RST pulses 1 to 14 generations apart light the lit segments again."],
+            Pitfall("A pulse on a segment input toggles the segment, it does not set it: without RST a new digit is the exclusive OR of the old and the new word."),
+            Remark("The segments do not change together: from the input to the first lit cell it takes 30 generations (D) to 111 (B)."),
+            Pitfall("RST is lost on a segment that was lit too recently: with loads 31 generations apart instead of 32, segment C misses it and the next word turns C off."),
+            Pitfall("Two RST pulses 1 to 14 generations apart light the lit segments again.")],
         ports=digit_ports(IN_A, Y_A, GATE_A, BOX_A),
         function="a pulse on input X toggles segment X; a pulse on RST turns every lit segment off; between pulses the segments hold",
         truth=[["digit", "A", "B", "C", "D", "E", "F", "G"]] + [[str(i)] + ["1" if k in s else "0" for k in "ABCDEFG"] for i, s in enumerate(DIGITS)],
@@ -312,8 +312,8 @@ def digit_bc(id, name, region, shift, summary, extra_operation, notes, caption, 
         id=id, name=name, group=GROUP, region=region, summary=summary,
         sheet=caption,
         findings=[
-            "Without RST a pulse on a segment input toggles the segment, it does not set it: a new word sent alone gives the exclusive OR of the old and the new digit.",
-            "RST and the new word belong in the same generation: RST is one generation faster and clears first. Loaded in every generation instead of every second, a segment that is 1 twice in a row goes dark."] + list(extra_findings),
+            Pitfall("Without RST a pulse on a segment input toggles the segment, it does not set it: a new word sent alone gives the exclusive OR of the old and the new digit."),
+            Pitfall("RST and the new word belong in the same generation: RST is one generation faster and clears first. Loaded in every generation instead of every second, a segment that is 1 twice in a row goes dark.")] + list(extra_findings),
         ports=digit_ports(ins, mv(Y_B), mv(GATE_B), [(a + shift, b, c + shift, d) for a, b, c, d in BOX_B]),
         function="RST(t) together with a seven-bit parallel word on A..G, all in generation t, loads that word: from t + 191 on segment X is lit exactly if X(t) = 1. Without RST a pulse on X toggles segment X",
         truth=[["digit", "A", "B", "C", "D", "E", "F", "G"]] + [[str(i)] + ["1" if k in s else "0" for k in "ABCDEFG"] for i, s in enumerate(DIGITS)],
@@ -366,7 +366,7 @@ def ips():
                  ["The filling. Every cell of the compact digit is here, 88 cells further east. The cells that are ground there are quiescent ordinary transmission cells of all four directions here, except around the confluent and special cells and the gates, where ground is left so that nothing joins or blocks them. No signal of the circuit points into the filling, and it stays quiescent."],
                  [held, "The directions of the filling show no order; what it is for is not evident from the cells (open question)."],
                  "The box is captioned “7-segment”; this digit and its inputs have no captions.",
-                 ["The filling is not circuitry: every experiment gives the same generations at the ports as on the unfilled digit."]),
+                 [Remark("The filling is not circuitry: every experiment gives the same generations at the ports as on the unfilled digit.")]),
     ]
 
 

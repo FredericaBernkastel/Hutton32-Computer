@@ -21,6 +21,7 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ip as I  # noqa: E402
+from spade_html import highlight  # noqa: E402
 import sheet as S  # noqa: E402
 
 OUT = os.path.join(HERE, "component-basis.html")
@@ -293,7 +294,7 @@ def ip_section(p, g, col, results, hdl):
              + (f"; the dashed frame is the component proper, ({p.core[0]}, {p.core[1]}) to ({p.core[2]}, {p.core[3]}), {p.core[2] - p.core[0] + 1} × {p.core[3] - p.core[1] + 1} cells" if p.core else "")
              + ". Hover a cell for its coordinates and state.</figcaption></figure>")
     if p.findings:
-        o.append('<div class="findings"><h4>Findings worth knowing</h4><ul>' + "".join(f"<li>{para(t)}</li>" for t in p.findings) + "</ul></div>")
+        o.append('<div class="findings"><h4>Findings worth knowing</h4><ul>' + "".join(f'<li class="bad">{para(t)}</li>' if isinstance(t, I.Pitfall) else f"<li>{para(t)}</li>" for t in p.findings) + "</ul></div>")
     if p.function:
         o.append(f'<h4>Function</h4><p class="fn">{para(p.function)}</p>')
     if p.truth:
@@ -311,7 +312,7 @@ def ip_section(p, g, col, results, hdl):
         n = len(p.experiments)
         note = (f"Printed from the model that, run a clock a generation, gives what GHL gave in {'all ' + str(n) if len(done) == n else str(len(done)) + ' of the ' + str(n)} experiments below."
                 + (" Not covered: " + "; ".join(f"<b>{esc(k)}</b> ({para(v)})" for k, v in skipped.items()) + "." if skipped else ""))
-        o.append(f'<h4>Model in Spade</h4><pre class="hdl">{esc(text.strip())}</pre><p class="q">{note}</p>')
+        o.append(f'<h4>Model in Spade</h4><pre class="hdl">{highlight(text.strip())}</pre><p class="q">{note}</p>')
     if p.limits:
         o.append("<h4>Limits</h4><ul>" + "".join(f"<li>{para(t)}</li>" for t in p.limits) + "</ul>")
     if p.notes:
@@ -445,7 +446,7 @@ def main():
         members = by_box.get(i, [])
         nav.append(f'<li><a href="#{slug(title)}">{esc(title)}</a>' + ("<ul>" + "".join(f'<li><a href="#{esc(p.id)}">{esc(p.name)}</a></li>' for p in members) + "</ul>" if len(members) > 1 else "") + "</li>")
         scale = 4 if rect[2] - rect[0] < 110 else (3 if rect[2] - rect[0] < 200 else 2)
-        body.append(f'<section class="box" id="{slug(title)}"><h2>{esc(title)}</h2><figure>{box_picture(g, col, rect, scale)}<figcaption>The box as it is on the sheet, cells {rect[0]}..{rect[2]}, {rect[1]}..{rect[3]}. Its captions are the sheet&#39;s own words, not this reference&#39;s: where one is wrong, the entry below says so in red.</figcaption></figure>')
+        body.append(f'<section class="box" id="{slug(title)}"><h2>{esc(title)}</h2><figure>{box_picture(g, col, rect, scale)}<figcaption>The box as it is on the sheet, cells {rect[0]}..{rect[2]}, {rect[1]}..{rect[3]}. Its captions are the sheet&#39;s own words, not this reference&#39;s: where one is wrong, the entry below says so.</figcaption></figure>')
         if not members:
             body.append('<p class="todo">Not documented yet.</p>')
         for p in members:
@@ -454,7 +455,7 @@ def main():
     legend = "".join(f'<tr><td><span class="sw" style="background:{hexcol(col[s])}"></span></td><td>{s}</td><td>{esc(STATE_NAMES[s])}</td></tr>' for s in [0, 8] + list(range(9, 32)))
     page = TEMPLATE.replace("{NAV}", "".join(nav)).replace("{BODY}", "".join(body)).replace("{LEGEND}", legend) \
         .replace("{N_IP}", str(len(ips))).replace("{N_EXP}", str(n_exp)) \
-        .replace("{STATES}", json.dumps(STATE_NAMES)).replace("{CHARS}", S.CHARS).replace("{N_HDL}", str(len(hdl))).replace("{CELLS}", esc(__import__("rtl").CELLS.strip())).replace("{FRAME_FIG}", frame_figure()).replace("{N_FIND}", str(sum(len(p.findings) for p in ips)))
+        .replace("{STATES}", json.dumps(STATE_NAMES)).replace("{CHARS}", S.CHARS).replace("{N_HDL}", str(len(hdl))).replace("{CELLS}", highlight(__import__("rtl").CELLS.strip())).replace("{FRAME_FIG}", frame_figure()).replace("{N_FIND}", str(sum(len(p.findings) for p in ips))).replace("{N_PIT}", str(sum(isinstance(f, I.Pitfall) for p in ips for f in p.findings)))
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write(page)
     print(f"{OUT}: {len(ips)} IPs, {n_exp} experiments ({ran} run now), {len(hdl)} models, {len(page) // 1024} KB, {time.time() - t0:.0f} s")

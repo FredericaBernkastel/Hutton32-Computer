@@ -7,7 +7,7 @@ import random
 
 import ip as I
 import sheet as S
-from ip import IP, Port, Experiment, at
+from ip import IP, Port, Experiment, Pitfall, Remark, at
 
 STREAM = "1011000111010010000101111100110"
 
@@ -33,7 +33,7 @@ def line(id, name, region, core, a, y, distance, extra, summary, operation, limi
     return IP(
         id=id, name=name, group="Delay", region=region, core=core, summary=summary,
         sheet=f"Box “DELAY”, captioned “{extra}”. The ports have no captions.",
-        findings=[f"The caption's number is not the latency. “{extra}” is what the circuit adds to a straight wire between the same two cells; from IN to OUT a signal takes {lat} generations."],
+        findings=[Remark(f"The caption's number is not the latency. “{extra}” is what the circuit adds to a straight wire between the same two cells; from IN to OUT a signal takes {lat} generations.")],
         ports=[Port("IN", "in", a, "last cell of the input wire"), Port("OUT", "out", y, "first cell of the output wire")],
         function=f"OUT(t + {lat}) = IN(t)",
         timing=[("latency IN → OUT", f"{lat} generations", f"{distance} cells apart: a straight wire takes {distance}"),
@@ -63,9 +63,9 @@ def big_delay():
         id="delay-13289", name="Long delay, 13289 generations", group="Delay", region=(58, 47, 100, 63), core=(62, 48, 95, 62),
         sheet="Box “DELAY”, captioned “13289”. The ports have no captions.",
         findings=[
-            "The caption's number is not the latency. “13289” is what the circuit adds to a straight wire between the same two cells; from IN to OUT a pulse takes 13324 generations.",
-            "A second pulse that comes too early can break the circuit for good. After a spacing of 13315 generations, one less than the smallest allowed, every later pulse is lost as well. Spacings of 13305 to 13315 other than 13310 all leave the ring damaged.",
-            "It is a timer for one pulse, not a delay line for a stream: two pulses in consecutive generations give no output, and two pulses 500 generations apart give outputs at wrong times.",
+            Remark("The caption's number is not the latency. “13289” is what the circuit adds to a straight wire between the same two cells; from IN to OUT a pulse takes 13324 generations."),
+            Pitfall("A second pulse that comes too early can break the circuit for good. After a spacing of 13315 generations, one less than the smallest allowed, every later pulse is lost as well. Spacings of 13305 to 13315 other than 13310 all leave the ring damaged."),
+            Pitfall("It is a timer for one pulse, not a delay line for a stream: two pulses in consecutive generations give no output, and two pulses 500 generations apart give outputs at wrong times."),
         ],
         summary="Delays a single pulse by 13289 generations more than a wire: a ring of 110 generations whose turns are counted by two counters of 11, each of which counts by building a wire cell by cell across a break of ten cells.",
         ports=[Port("IN", "in", (61, 55), "last cell of the input wire"), Port("OUT", "out", (96, 55), "first cell of the output wire"),
@@ -163,9 +163,9 @@ def clock(cap, y, ring, period, phase, xo, lat, path):
     conf = 2 if "confluent cell (128" in path else 1
     found, notes = [], []
     if period == 1:
-        found = ["The output is not a clock but a constant 1: with every place of the ring taken, Y is excited in every generation and never returns to 0."]
+        found = [Remark("The output is not a clock but a constant 1: with every place of the ring taken, Y is excited in every generation and never returns to 0.")]
     elif k > 1:
-        found = [f"One pulse does not start it at its period. In an emptied ring a single pulse at START comes round every {ring} generations; the period {period} needs {k} pulses, {period} generations apart."]
+        found = [Remark(f"One pulse does not start it at its period. In an emptied ring a single pulse at START comes round every {ring} generations; the period {period} needs {k} pulses, {period} generations apart.")]
     if "[" in cap:
         notes = [f"The second number of the caption, “[{ring}]”, equals the length of the ring measured here. That it is meant as the ring's length is a reading; the sheet does not say."]
     fill = f"{k} pulses {period} generation{'s' if period > 1 else ''} apart" if k > 1 else "one pulse"
@@ -234,8 +234,8 @@ def single_pulse():
         id="single-pulse-gate", name="Single-pulse gate", group="One pass", region=(179, 18, 193, 22), core=(184, 19, 187, 21),
         sheet="Box “ONE PASS”, the upper circuit; input “in”, output “o”.",
         findings=[
-            "It works once in its life. The first pulse destroys a cell of the wire, nothing restores it, and every later pulse is lost without a sign.",
-            "The copy on the sheet is about to be used up: the sheet draws three pulses in its input wire, and with them in place no pulse of yours gets through. Take them out before use.",
+            Remark("It works once in its life. The first pulse destroys a cell of the wire, nothing restores it, and every later pulse is lost without a sign."),
+            Pitfall("The copy on the sheet is about to be used up: the sheet draws three pulses in its input wire, and with them in place no pulse of yours gets through. Take them out before use."),
         ],
         summary="Lets the first pulse through and cuts its own wire behind it: every later pulse is stopped. It works once.",
         ports=[Port("IN", "in", (183, 20), "last cell of the input wire"), Port("Y", "out", (188, 20), "first cell of the output wire"),
@@ -288,9 +288,9 @@ def single_pulse_rearm():
         id="single-pulse-gate-rearm", name="Single-pulse gate with re-arm", group="One pass", region=(183, 33, 200, 38), core=(190, 34, 194, 37),
         sheet="Box “ONE PASS”, the lower circuit; inputs “RST” and “in”, output “o”.",
         findings=[
-            "It does not pass one bit but a window of 3 generations: ones in the two generations after the first pulse pass as well.",
-            "RST is not a reset but a toggle. It opens a closed gate and closes an open one; two pulses at RST in a row leave the gate as it was.",
-            "Started with every cell unexcited it sends three ones nobody asked for (generations 3 to 5) and closes itself: the first real pulse is lost.",
+            Pitfall("It does not pass one bit but a window of 3 generations: ones in the two generations after the first pulse pass as well."),
+            Pitfall("RST is not a reset but a toggle. It opens a closed gate and closes an open one; two pulses at RST in a row leave the gate as it was."),
+            Pitfall("Started with every cell unexcited it sends three ones nobody asked for (generations 3 to 5) and closes itself: the first real pulse is lost."),
         ],
         summary="Lets one pulse through and closes behind it until a pulse at RST opens it again.",
         ports=[Port("IN", "in", (190, 36), "last cell of the input wire"), Port("RST", "in", (189, 34), "last cell of the re-arm wire: a pulse toggles the gate"),
@@ -352,9 +352,9 @@ def converter():
         id="line-converter", name="Special-to-ordinary line converter", group="Indirect transmission", region=(237, 63, 277, 67), core=(248, 64, 266, 66),
         sheet="Box “INDIRECT TRANSMISSION”. Neither the circuit nor its ports have captions.",
         findings=[
-            "The special line must not touch the receiver. If it is made one cell longer, the first pulse destroys the receiving confluent cell and nothing arrives.",
-            "The crossing wire is drawn with an open end. A pulse on X changes its last cell and leaves a cell beyond it; put a terminator at (248, 63) before using it.",
-            "Started with every cell unexcited Y sends six ones nobody asked for, generations 3 to 8.",
+            Pitfall("The special line must not touch the receiver. If it is made one cell longer, the first pulse destroys the receiving confluent cell and nothing arrives."),
+            Pitfall("The crossing wire is drawn with an open end. A pulse on X changes its last cell and leaves a cell beyond it; put a terminator at (248, 63) before using it."),
+            Pitfall("Started with every cell unexcited Y sends six ones nobody asked for, generations 3 to 8."),
         ],
         summary="Takes a stream over from a special transmission line to an ordinary wire without a signal passing between them: the line builds and destroys one cell, and the receiver watches whether the cell is there.",
         ports=[Port("A", "in", (247, 65), "last cell of the ordinary input wire"), Port("Y", "out", (267, 65), "first cell of the ordinary output wire"),
@@ -427,9 +427,9 @@ def join():
         id="join", name="Join (waits for a pulse on both inputs)", group="Phase sync", region=(399, 13, 417, 21), core=(409, 14, 413, 20),
         sheet="Box “PHASE SYNC”. Neither the circuit nor its ports have captions.",
         findings=[
-            "It does not bring two streams into phase. It takes one pulse from each input and gives a single pulse, 13 generations after the later one.",
-            "A second pulse on the same input before the other has come cancels the first, without a sign: A, A, B gives nothing.",
-            "A pair that comes too early is lost and can take the next pair with it: with pairs at 20, 25 and 80 only the first gives an output.",
+            Remark("It does not bring two streams into phase. It takes one pulse from each input and gives a single pulse, 13 generations after the later one."),
+            Pitfall("A second pulse on the same input before the other has come cancels the first, without a sign: A, A, B gives nothing."),
+            Pitfall("A pair that comes too early is lost and can take the next pair with it: with pairs at 20, 25 and 80 only the first gives an output."),
         ],
         summary="Waits for a pulse on each of two inputs, whatever their distance in time, and then sends one pulse, timed by the later one.",
         ports=[Port("A", "in", (408, 14), "last cell of the upper input wire"), Port("B", "in", (408, 20), "last cell of the lower input wire"),

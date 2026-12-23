@@ -29,6 +29,7 @@ code,pre,.fn{font-family:var(--mono);font-size:13px}
 code{background:var(--panel);padding:1px 4px;border-radius:3px}
 pre{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px;overflow:auto;line-height:1.45;max-width:100%}
 pre.hdl{background:#f7f5ee;border-color:#e2dcc6}
+.hdl .c{color:#66705c}.hdl .k{color:#7b2a9e}.hdl .l{color:#9c3f12}.hdl .n{color:#9c3f12}.hdl .t{color:#0a6a6a}.hdl .f{color:#1f4fb0}.hdl .m{color:#6b5a1e}.hdl .o{color:#565b66}.hdl .s{color:#2f6b2f}
 .fn{background:var(--panel);border-left:3px solid var(--accent);padding:6px 10px;display:inline-block;max-width:100%}
 table{border-collapse:collapse;margin:4px 0 10px;font-size:13.5px;max-width:100%}
 th,td{border:1px solid var(--line);padding:4px 9px;text-align:left;vertical-align:top}
@@ -55,12 +56,12 @@ details ul{margin:6px 0 0 18px;padding:0}
 .todo{color:#a04a00}
 .sheet{font-size:13px;color:var(--soft);margin:2px 0 10px}
 .sheet span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:3px;padding:1px 5px;margin-right:6px}
-.findings,.findings h4{color:#c40000;font-weight:700}
+.findings li.bad{color:#c40000;font-weight:700}
 .findings{margin:14px 0 4px;max-width:86ch}
 .findings h4{margin:0 0 4px}
 .findings ul{margin:0;padding-left:20px}
 .findings li{margin:3px 0}
-.findings code{color:inherit}
+.findings li.bad code{color:inherit}
 svg.framefig{max-width:100%;height:auto;display:block;margin:10px 0 4px}
 svg.framefig .ft{font-weight:600;font-size:12.5px;fill:currentColor}
 svg.framefig .fs{font-size:11px;fill:#6b7280}
@@ -80,7 +81,7 @@ svg.cells .at{fill:none;stroke:#fff;stroke-width:1.5;pointer-events:none}
 <main>
 <h1 id="top">Hutton32b component basis: IP reference</h1>
 <p class="lead">Formal documentation of the circuits in <code>component-basis.rle</code>, the sheet of reusable components for the cellular automaton Hutton32b: what each one computes, where its ports are, how long it takes, how it works and what it must not be asked to do.</p>
-<p>The sheet holds 24 framed boxes. This page follows them in reading order and documents {N_IP} components. Nothing here is taken from a caption, neither a fact nor a word. Every function, delay and limit stated below is held by an experiment that drives the component's cells and watches them, {N_EXP} experiments in all, run in GHL each time the page is built. The sheet's annotations mix up little and big endian, use terms of their own, and draw frames in the direction a circuit happens to face; this reference states bit order in time and uses the standard terms (<a href="#terms">Terms and bit order</a>). What the sheet calls a thing is quoted once in each entry, and where a caption is wrong, or a circuit does what its name does not say, the entry says so under its drawing, in red: {N_FIND} such findings. {N_HDL} components also have a model in the hardware description language Spade, printed from a model that was run against the same experiments.</p>
+<p>The sheet holds 24 framed boxes. This page follows them in reading order and documents {N_IP} components. Nothing here is taken from a caption, neither a fact nor a word. Every function, delay and limit stated below is held by an experiment that drives the component's cells and watches them, {N_EXP} experiments in all, run in GHL each time the page is built. The sheet's annotations mix up little and big endian, use terms of their own, and draw frames in the direction a circuit happens to face; this reference states bit order in time and uses the standard terms (<a href="#terms">Terms and bit order</a>). What the sheet calls a thing is quoted once in each entry, and where a caption is wrong, or a circuit does what its name does not say, the entry says so under its drawing. Of these {N_FIND} findings {N_PIT} are in red: whoever follows the caption, the name or intuition there gets wrong data, loses data, damages the circuit, or has output nobody asked for. The others explain. {N_HDL} components also have a model in the hardware description language Spade, printed from a model that was run against the same experiments.</p>
 
 <h2 id="reading">Reading this reference</h2>
 <div class="cols">

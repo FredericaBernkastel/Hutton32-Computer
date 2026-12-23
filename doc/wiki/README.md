@@ -20,13 +20,14 @@ check every statement:
 |---|---|
 | `src/main.rs`, `Cargo.toml` | `basis-probe`: GHL steps a pattern one generation at a time while cells are set at given generations and watched. Built with `cargo build --release` here. It needs [GHL](https://github.com/FredericaBernkastel/GHL) cloned beside this repository in a folder named `hutton32-gpu` (the path is in `Cargo.toml`). Python needs `numpy`. |
 | `sheet.py` | The sheet as a numpy array (`read_rle`), text dumps and pictures of parts of it, and `probe(script)`, which runs a script of the probe. Nothing in Python steps a cell. |
-| `ip.py` | `IP`, `Port`, `Experiment`: a component as data, with the experiments that hold what is said of it (`findings`: what a user gets wrong by trusting a caption or a name, shown in red). `run`, `check`, `latency`. |
+| `ip.py` | `IP`, `Port`, `Experiment`: a component as data, with the experiments that hold what is said of it (`findings`: a `Pitfall` is shown in red, a `Remark` is not). `run`, `check`, `latency`. |
 | `ips/*.py` | The components, a module a box or a few. `ips/gates.py` is the worked example. |
 | `check.py` | `python check.py [--extra] [module ...]`: runs every experiment in GHL; with `--extra` also the modules' own `extra_checks()` (states of cells, sweeps). |
 | `rtl.py` | A component at its ports as synchronous logic, one clock a generation: `Model` (inputs, registers, delay lines, logic), which can be run and printed as a Spade entity. |
 | `models/*.py` | The models, a module beside each module of `ips/`: `MODELS = {ip id: Spec}`. |
 | `check_models.py` | `python check_models.py [module ...]`: runs every model against its IP's experiments; `--spade ID` prints one model's Spade text. |
 | `build.py`, `page.template` | `python build.py [--cached]`: runs everything and writes `component-basis.html` and `hdl/`. With `--cached`, only the experiments that changed (`out/`, not in git). |
+| `spade_html.py` | Marks the tokens of the Spade listings on the page, in the classes of Spade's own editor grammar. |
 | `hdl/` | The models as Spade, a project (`swim.toml`, `src/*.spade`), printed by `build.py`. Not compiled: the Spade tools are not installed here. |
 | `TERMS.md`, `lint_terms.py` | The reference's wording: bit order stated in time (LSB first, MSB first), standard terms, the table of names. The sheet's captions are flawed (endianness mixed up, terms of their own, drawings that follow a circuit's direction), so their words stand only in an IP's `sheet` field and in quotations; `python lint_terms.py` finds the rest, and `build.py` writes no page that has any. |
 

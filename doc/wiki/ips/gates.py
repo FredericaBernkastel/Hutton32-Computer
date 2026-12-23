@@ -1,5 +1,5 @@
 """LOGIC GATES: NOT, OR, AND, XOR, NAND, XNOR (frame x 0..55, y 0..84)."""
-from ip import IP, Port, Experiment, at
+from ip import IP, Port, Experiment, Pitfall, Remark, at
 
 GROUP = "Logic gates"
 # the four input pairs as two streams, a bit a generation, and a longer pair for the diagrams
@@ -59,7 +59,7 @@ def ips():
             Experiment("start from rest", expect={"Y": list(range(7, 40))}, run=40, note="Every signal taken out at generation 0, no input."),
         ],
         sheet="Box “LOGIC GATES”, captioned “NOT”. The ports have no captions.",
-        findings=["The output is not a level that waits for an input: with A at 0 the gate sends a one in every generation, from 7 generations after the pattern is loaded. Whatever it feeds receives that stream."]))
+        findings=[Remark("The output is not a level that waits for an input: with A at 0 the gate sends a one in every generation, from 7 generations after the pattern is loaded. Whatever it feeds receives that stream.")]))
     out.append(two_input(
         "gate-or", "OR", 33, (35, 32, 35, 34), (34, 32), (34, 34), (36, 33), 3, lambda a, b: a or b, False,
         "Two wires that end in one cell. No confluent cell: an ordinary transmission cell is excited when any cell pointing at it is.",
@@ -75,22 +75,22 @@ def ips():
          "Its east output runs south, east and north into the confluent cell (37, 57) from below. That cell's other input, the south-pointing cell (37, 56), is never driven, so it inverts: XNOR followed by NOT. The second cell's west output ends in the stub (36, 57)–(36, 56)."],
         limits=["From rest the output carries six spurious ones (generations 3 to 8 at Y): the second stage inverts zeros until the first stage's ones reach it.", "The undriven cells (37, 56) and the stubs must stay as they are."],
         startup=list(range(3, 9)),
-        findings=["Loaded with its wires empty, the gate sends six ones that no input asked for, at generations 3 to 8 at Y. A circuit behind it that counts or toggles has taken six pulses before the first input arrives."]))
+        findings=[Pitfall("Loaded with its wires empty, the gate sends six ones that no input asked for, at generations 3 to 8 at Y. A circuit behind it that counts or toggles has taken six pulses before the first input arrives.")]))
     out.append(two_input(
         "gate-nand", "NAND", 69, (32, 68, 36, 70), (31, 68), (31, 70), (37, 69), 11, lambda a, b: not (a and b), True,
         "The AND cell followed by the NOT.",
         ["The confluent cell (32, 69) is the AND of the two wires; one wire cell later the NOT's confluent cell (34, 69) inverts it, exactly as in the NOT above."],
         limits=["From rest the output is 0 for the first 7 generations, then 1."],
         startup=list(range(7, 40)),
-        findings=["With both inputs at 0 the gate sends a one in every generation, from generation 7 after the pattern is loaded: it is a source of pulses, not a level that waits."]))
+        findings=[Remark("With both inputs at 0 the gate sends a one in every generation, from generation 7 after the pattern is loaded: it is a source of pulses, not a level that waits.")]))
     out.append(two_input(
         "gate-xnor", "XNOR", 81, (32, 80, 34, 82), (33, 80), (33, 82), (35, 81), 4, lambda a, b: a == b, True,
         "One confluent cell: the gate Hutton32b adds to Hutton32, 3 × 3 cells with its inputs' last cells.",
         ["The confluent cell (34, 81) has A pointing at it from the north and B from the south, and on its east and west transmission cells that do not point at it. In Hutton32 such a cell is the AND of its inputs; Hutton32b makes it their XNOR when exactly two inputs face each other across it and the other two sides are transmission cells pointing elsewhere. The east cell is the output; the west one ends in a two-cell stub."],
         limits=["Both side cells must be transmission cells that point away from the confluent cell: with one of them missing the cell is an AND again."],
         startup=list(range(3, 40)),
-        findings=["With both inputs at 0 the gate sends a one in every generation, from generation 3 after the pattern is loaded.",
-                  "The same cell with one side cell missing is an AND, at the same latency: whether a confluent cell between two facing wires is an XNOR or an AND is decided by its other two neighbours, not by the cell."]))
+        findings=[Remark("With both inputs at 0 the gate sends a one in every generation, from generation 3 after the pattern is loaded."),
+                  Remark("The same cell with one side cell missing is an AND, at the same latency: whether a confluent cell between two facing wires is an XNOR or an AND is decided by its other two neighbours, not by the cell.")]))
     out[-1].experiments.append(Experiment(
         "west side cell removed", sets=[(33, 81, 0)], drive={"A": at(A4, 16), "B": at(B4, 16)}, expect={"Y": [23]}, window=(20, 24), run=64,
         note="The cell (33, 81) set to ground, A = 0011 and B = 0101: one output, for A = B = 1. The cell is an AND, with the same latency."))

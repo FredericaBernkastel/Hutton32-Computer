@@ -3,7 +3,7 @@
 import random
 
 import sheet as S
-from ip import IP, Port, Experiment, at
+from ip import IP, Port, Experiment, Pitfall, Remark, at
 
 N = 8                                              # data bits of the serialiser and deserialiser
 
@@ -118,9 +118,9 @@ receiver:
                 "The next start bit must not come earlier than 11 generations after the last one (N = 8). An earlier one is taken for a data bit."],
         sheet=BOX + "; the lower half is the drawing “CHANNEL PACKET SPECIFICATION”: a row of eleven cells, eight of them “PAYLOAD (N BITS)”, two with a 0 “GAP (2 BITS)”, the last with a 1 “PRE-FLIGHT”.",
         findings=[
-            "The sheet's drawing “CHANNEL PACKET SPECIFICATION” is a picture of cells, not a bit order. It shows the frame as it lies on a wire that runs east, where the first bit in time, the start bit, is the rightmost cell. On a wire that runs west the same frame lies mirrored.",
-            "In time the start bit comes first, then the guard bits, then d0. Read from left to right as time, the drawing gives the reverse.",
-            "A single 1 in the guard bits makes the deserialiser deaf for good: every later frame is lost.",
+            Pitfall("The sheet's drawing “CHANNEL PACKET SPECIFICATION” is a picture of cells, not a bit order. It shows the frame as it lies on a wire that runs east, where the first bit in time, the start bit, is the rightmost cell. On a wire that runs west the same frame lies mirrored."),
+            Remark("In time the start bit comes first, then the guard bits, then d0. Read from left to right as time, the drawing gives the reverse."),
+            Pitfall("A single 1 in the guard bits makes the deserialiser deaf for good: every later frame is lost."),
         ],
         experiments=[
             Experiment("a frame on the wire", drive=word_in(WORD, 16), expect={"LINE": frame(WORD, 36), "LINE'": frame(WORD, 87)}, run=110, quiesce=SER8, show=True,
@@ -164,8 +164,8 @@ and leave at least 11 generations from one word to the next""",
         limits=["Words closer together than 11 generations overlap on the wire (they are ORed).", "A word without a strobe has no start bit; a receiver takes its first 1 for one."],
         sheet=BOX + "; this part is “MULTIPLEXER”, its inputs “ES” and “DATA”. The box's note: “You can change bit order (Little Endian / Big Endian) by mirroring the multiplexer.”",
         findings=[
-            "The sheet's “MULTIPLEXER” is a serialiser. It has no select input: every word leaves whole, a bit a generation.",
-            "The sheet's note on “Little Endian / Big Endian” names the wrong thing. Mirroring the data part exchanges which wire goes to which time slot: as drawn (76, 108), the northernmost, is sent first; mirrored, (76, 122), the southernmost, is. The circuit gives the bits no weight, so neither arrangement is LSB first or MSB first by itself.",
+            Remark("The sheet's “MULTIPLEXER” is a serialiser. It has no select input: every word leaves whole, a bit a generation."),
+            Remark("The sheet's note on “Little Endian / Big Endian” names the wrong thing. Mirroring the data part exchanges which wire goes to which time slot: as drawn (76, 108), the northernmost, is sent first; mirrored, (76, 122), the southernmost, is. The circuit gives the bits no weight, so neither arrangement is LSB first or MSB first by itself."),
         ],
         experiments=[
             Experiment("one word", drive=one, expect={"OUT": frame(WORD, 36)}, run=64, show=True, note=f"D0 .. D7 = {WORD}, D0 at (76, 108): d0 leaves first."),
@@ -226,10 +226,10 @@ initial state: the sheet's own (idle, inverters running)""",
         notes=["The field Behaviour describes frames with correct guard bits. The HDL model follows the gate cell itself and also gives what the experiments with ones in the guard bits show."],
         sheet=BOX + "; this part is “DEMULTIPLEXER”, its outputs “ES” and “DATA”. The box's note: “Following demultiplexer uses autosynchronous model (pre-flight ES); has 1 active element, which limits minimal input clock - 11 bits.”",
         findings=[
-            "The sheet's “DEMULTIPLEXER” is a deserialiser: the whole word appears on eight outputs in one generation, no output is selected.",
-            "The caption's “minimal input clock - 11 bits” is the shortest frame period, 11 generations from one start bit to the next. The circuit has no clock input. A start bit after 10 generations is taken for d7, and strobes at wrong times follow.",
-            "A single 1 in the guard bits (10 or 01) loses every later frame without a sign: the gate cell (142, 115) stays absent and nothing on the input brings it back.",
-            "From rest STB fires three times without a frame, at generations 84 to 86.",
+            Remark("The sheet's “DEMULTIPLEXER” is a deserialiser: the whole word appears on eight outputs in one generation, no output is selected."),
+            Pitfall("The caption's “minimal input clock - 11 bits” is the shortest frame period, 11 generations from one start bit to the next. The circuit has no clock input. A start bit after 10 generations is taken for d7, and strobes at wrong times follow."),
+            Pitfall("A single 1 in the guard bits (10 or 01) loses every later frame without a sign: the gate cell (142, 115) stays absent and nothing on the input brings it back."),
+            Pitfall("From rest STB fires three times without a frame, at generations 84 to 86."),
         ],
         experiments=ex)
 
@@ -332,10 +332,10 @@ exact for any two input streams""",
         notes=["The gates hold state in the presence of cells. The model's times are those at the output ports, not at the gates."],
         sheet="Box “SPLITTER (64 bits version)”; inputs “F[0:N]” and “HEAD”, outputs “F[0:N/2]” with “HEAD” and “F[N/2:N]” with “HEAD”.",
         findings=[
-            "Words of 64 bits cannot follow each other without a pause. The word period is 65 generations: at 64 the first bit of the next word is missing on Q0 and appears on Q1 as a 33rd bit.",
-            "The caption's “F[0:N/2]” and “F[N/2:N]” are the halves in time, not the low and the high half: Q0 at (293, 154) carries the 32 bits that arrive first. The circuit gives them no weight.",
-            "Two strobes exactly 33 generations apart leave both gates inverted: from then on Q0 is silent and Q1 carries every bit.",
-            "Bits that come without a strobe are not held back: they all leave on Q0.",
+            Pitfall("Words of 64 bits cannot follow each other without a pause. The word period is 65 generations: at 64 the first bit of the next word is missing on Q0 and appears on Q1 as a 33rd bit."),
+            Remark("The caption's “F[0:N/2]” and “F[N/2:N]” are the halves in time, not the low and the high half: Q0 at (293, 154) carries the 32 bits that arrive first. The circuit gives them no weight."),
+            Pitfall("Two strobes exactly 33 generations apart leave both gates inverted: from then on Q0 is silent and Q1 carries every bit."),
+            Remark("Bits that come without a strobe are not held back: they all leave on Q0."),
         ],
         experiments=ex + [split_ex("strobes 33 apart", range(1, 400), [50, 83], 700, "D is 1 up to generation 399: afterwards Q0 stays closed and Q1 open.")])
 
@@ -418,10 +418,10 @@ preconditions: start(t) implies IN(t+1) = IN(t+2) = 0;
                 "The next start bit must come 11 generations or more after the last, as in the deserialiser."],
         sheet="Box “RENDEZ VOUS”; input “ASYNC IN”, output “SYNC OUT”, the part x 377..390, y 158..164 “INTERNAL CLOCK”.",
         findings=[
-            "Nothing meets here, as the name “RENDEZ VOUS” suggests. The circuit has one input and waits for its own clock: a frame leaves 91 to 346 generations after it came, by its phase against a clock of 256 generations.",
-            "Two frames for one clock period are both lost without a sign, and their XOR stays in the memory and corrupts the next frame.",
-            "A frame that arrives while the one before it is read out is corrupted: with a frame leaving at T no start bit may arrive from T - 90 to T - 61.",
-            "With its signals taken out the circuit is dead: the clock's pulse is part of the drawn state, and a frame at the input does not start it.",
+            Remark("Nothing meets here, as the name “RENDEZ VOUS” suggests. The circuit has one input and waits for its own clock: a frame leaves 91 to 346 generations after it came, by its phase against a clock of 256 generations."),
+            Pitfall("Two frames for one clock period are both lost without a sign, and their XOR stays in the memory and corrupts the next frame."),
+            Pitfall("A frame that arrives while the one before it is read out is corrupted: with a frame leaving at T no start bit may arrive from T - 90 to T - 61."),
+            Pitfall("With its signals taken out the circuit is dead: the clock's pulse is part of the drawn state, and a frame at the input does not start it."),
         ],
         notes=["The caption gives no number for the clock's period; 256 is measured."],
         experiments=ex)
@@ -515,8 +515,8 @@ no state""",
                 "An output cell must lead into a wire or a confluent cell: an excited transmission cell that points at empty ground starts construction."],
         sheet="Box “ROM”, captioned “PARALLEL [1/8 bpp]”. The ports have no captions.",
         findings=[
-            "The bits of a word do not arrive in one generation, as the caption “PARALLEL” suggests. D1 follows D0's time slot by 5 generations when d0 is 1 and by 4 when it is 0: the time depends on the stored word.",
-            "A 1 is read twice, 2 generations apart, when the word below has a 1 in the same column. The second pulse is not data.",
+            Pitfall("The bits of a word do not arrive in one generation, as the caption “PARALLEL” suggests. D1 follows D0's time slot by 5 generations when d0 is 1 and by 4 when it is 0: the time depends on the stored word."),
+            Pitfall("A 1 is read twice, 2 generations apart, when the word below has a 1 in the same column. The second pulse is not data."),
         ],
         notes=["The sheet draws only ones. The tile of a zero is taken from the ROM in `misc/squares.rle`, where word lines are 3 rows apart instead of 2; the experiments show it at the sheet's distance.",
                "The experiments add confluent cells at (369, 221) and (373, 221) as terminators and the cells (369, 227) and (373, 227) below the bit lines."],
@@ -550,7 +550,7 @@ no state""",
                 "The word lines and the data line must end in a wire or a confluent cell."],
         sheet="Box “ROM”, captioned “SERIAL [1/5 bpp]”. The ports have no captions.",
         findings=[
-            "A zero is only the missing cell between the word line and the data line. If its confluent cell in the word line is replaced by plain wire as well, as in the parallel ROM, the bits after it come one generation early: the word d0 d1 = 01 is read as 10.",
+            Pitfall("A zero is only the missing cell between the word line and the data line. If its confluent cell in the word line is replaced by plain wire as well, as in the parallel ROM, the bits after it come one generation early: the word d0 d1 = 01 is read as 10."),
         ],
         notes=["The sheet draws only ones. That a zero is the missing transmission cell follows from the timing and is what the experiments use.",
                "The experiments add confluent cells at (373, 245), (373, 247) and (373, 249) as terminators."],
