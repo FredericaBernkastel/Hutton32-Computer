@@ -1,0 +1,12 @@
+{
+  "name": "component-basis-hdl",
+  "description": "The Spade compiler (WebAssembly build of spade-lang.org), to compile src/ with compile.mjs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compile": "node compile.mjs"
+  },
+  "dependencies": {
+    "@spade-lang/spade": "0.22.0-dev1.1.02658a-02658a"
+  }
+}

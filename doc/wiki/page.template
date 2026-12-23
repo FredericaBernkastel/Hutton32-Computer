@@ -132,7 +132,7 @@ svg.cells .at{fill:none;stroke:#fff;stroke-width:1.5;pointer-events:none}
 <p>The Spade text is not a second description written beside the first. It is printed from a model that is first run a clock a generation against the component's experiments, and each entry says how many of them it reproduces and which it leaves out, with the reason. Start states are named in each model's heading: usually the sheet's own state with the demonstration's signals taken out of the wires.</p>
 <p>Every model is made of registers, logic and one entity of its own, a line of registers:</p>
 <pre class="hdl">{CELLS}</pre>
-<p>The texts are also files, a Spade project in <a href="https://github.com/FredericaBernkastel/Hutton32-Computer/tree/master/doc/wiki/hdl"><code>doc/wiki/hdl</code></a>. They have not been through the Spade compiler: what is checked is the behaviour of the model each text is printed from, not that the printed text compiles.</p>
+<p>The texts are also files, a Spade project in <a href="https://github.com/FredericaBernkastel/Hutton32-Computer/tree/master/doc/wiki/hdl"><code>doc/wiki/hdl</code></a>. Each time this page is built they are compiled by the Spade compiler (version {SPADE}), and the Verilog it writes is run on the experiments as well: it gives what GHL gave in {N_COMP} of the {N_MODEL} the models reproduce. The others start from another state than the printed text does, a loop emptied for example, which a model takes as an argument and a text does not.</p>
 
 <h2 id="automaton">The automaton in brief</h2>
 <p>Hutton32b is Hutton32, Tim Hutton's variant of von Neumann's 29-state automaton, with one change that matters here: a confluent cell between two facing inputs is an XNOR gate. Cells have 32 states and see their four neighbours.</p>

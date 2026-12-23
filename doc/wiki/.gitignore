@@ -1,3 +1,5 @@
 /target
 /out
+/hdl/node_modules
+/hdl/build
 __pycache__/

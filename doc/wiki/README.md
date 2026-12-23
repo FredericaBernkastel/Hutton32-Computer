@@ -18,7 +18,7 @@ check every statement:
 
 | File | What it is |
 |---|---|
-| `src/main.rs`, `Cargo.toml` | `basis-probe`: GHL steps a pattern one generation at a time while cells are set at given generations and watched. Built with `cargo build --release` here. It needs [GHL](https://github.com/FredericaBernkastel/GHL) cloned beside this repository in a folder named `hutton32-gpu` (the path is in `Cargo.toml`). Python needs `numpy`. |
+| `src/main.rs`, `Cargo.toml` | `basis-probe`: GHL steps a pattern one generation at a time while cells are set at given generations and watched. Built with `cargo build --release` here. It needs [GHL](https://github.com/FredericaBernkastel/GHL) cloned beside this repository in a folder named `hutton32-gpu` (the path is in `Cargo.toml`). Python needs `numpy`; the Spade models need Node (`hdl/`, below). |
 | `sheet.py` | The sheet as a numpy array (`read_rle`), text dumps and pictures of parts of it, and `probe(script)`, which runs a script of the probe. Nothing in Python steps a cell. |
 | `ip.py` | `IP`, `Port`, `Experiment`: a component as data, with the experiments that hold what is said of it (`findings`: a `Pitfall` is shown in red, a `Remark` is not). `run`, `check`, `latency`. |
 | `ips/*.py` | The components, a module a box or a few. `ips/gates.py` is the worked example. |
@@ -28,7 +28,8 @@ check every statement:
 | `check_models.py` | `python check_models.py [module ...]`: runs every model against its IP's experiments; `--spade ID` prints one model's Spade text. |
 | `build.py`, `page.template` | `python build.py [--cached]`: runs everything and writes `component-basis.html` and `hdl/`. With `--cached`, only the experiments that changed (`out/`, not in git). |
 | `spade_html.py` | Marks the tokens of the Spade listings on the page, in the classes of Spade's own editor grammar. |
-| `hdl/` | The models as Spade, a project (`swim.toml`, `src/*.spade`), printed by `build.py`. Not compiled: the Spade tools are not installed here. |
+| `hdl/` | The models as Spade, a project (`swim.toml`, `src/*.spade`), printed by `build.py`; `compile.mjs` compiles it to `build/component_basis.sv` with the Spade compiler of `package.json` (its WebAssembly build, for Node; `npm ci --ignore-scripts` here installs it, in this folder only). |
+| `check_verilog.py` | `python check_verilog.py [module ...]`: compiles `hdl/` and runs the Verilog on the experiments. No simulator is needed: it translates the few forms the compiler writes, and refuses any other. |
 | `TERMS.md`, `lint_terms.py` | The reference's wording: bit order stated in time (LSB first, MSB first), standard terms, the table of names. The sheet's captions are flawed (endianness mixed up, terms of their own, drawings that follow a circuit's direction), so their words stand only in an IP's `sheet` field and in quotations; `python lint_terms.py` finds the rest, and `build.py` writes no page that has any. |
 
 ## The rule, as far as it was needed so far

@@ -33,8 +33,8 @@ def load(names=None):
     return out
 
 
-def cover(ip, spec):
-    """Run every experiment the model covers; ([covered names], {skipped: reason}). Raises
+def cover(ip, spec, build=None):
+    """Run every experiment the model covers (`build`: another maker of what is run); ([covered names], {skipped: reason}). Raises
     AssertionError where the model and the experiment disagree."""
     names = [e.name for e in ip.experiments]
     for table in (spec.skip, spec.given, spec.variant):
@@ -44,7 +44,7 @@ def cover(ip, spec):
     for e in ip.experiments:
         if e.name in spec.skip:
             continue
-        m = spec.build(**spec.variant.get(e.name, {}))
+        m = build() if build else spec.build(**spec.variant.get(e.name, {}))
         drive = {}
         for key, times in e.drive.items():
             assert isinstance(key, str) and key in m.inputs, f"{ip.id} / {e.name}: the experiment drives {key}, which is no input of the model (cover it, or skip it with the reason)"

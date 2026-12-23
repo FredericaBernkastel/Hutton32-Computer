@@ -308,9 +308,11 @@ def ip_section(p, g, col, results, hdl):
     if p.behaviour:
         o.append(f"<h4>Behaviour</h4><pre>{esc(p.behaviour.strip())}</pre>")
     if p.id in hdl:
-        text, done, skipped = hdl[p.id]
+        text, done, skipped, compiled = hdl[p.id]
         n = len(p.experiments)
         note = (f"Printed from the model that, run a clock a generation, gives what GHL gave in {'all ' + str(n) if len(done) == n else str(len(done)) + ' of the ' + str(n)} experiments below."
+                + f" Compiled by Spade, the text does so in {len(compiled) if len(compiled) < len(done) else 'all'} of them"
+                + ("; the others start from another state than the text's." if len(compiled) < len(done) else ".")
                 + (" Not covered: " + "; ".join(f"<b>{esc(k)}</b> ({para(v)})" for k, v in skipped.items()) + "." if skipped else ""))
         o.append(f'<h4>Model in Spade</h4><pre class="hdl">{highlight(text.strip())}</pre><p class="q">{note}</p>')
     if p.limits:
@@ -371,9 +373,12 @@ def load_ips():
 
 
 def load_hdl(ips):
-    """{ip id: (Spade text, experiments covered, {experiment: why not})} for every IP with a model;
-    each model is first run against the IP's experiments. Writes the texts to `hdl/` as a project."""
+    """({ip id: (Spade text, experiments covered, {experiment: why not}, experiments covered once
+    compiled)} for every IP with a model, the Spade compiler's version). Each model is first run
+    against the IP's experiments; the texts are written to `hdl/` as a project, compiled, and the
+    Verilog run against the experiments too."""
     import check_models as CM
+    import check_verilog as CV
     import rtl
     src = os.path.join(HERE, "hdl", "src")
     os.makedirs(src, exist_ok=True)
@@ -400,7 +405,12 @@ def load_hdl(ips):
                 + "".join(f"mod {n};\n" for n in mods))
     with open(os.path.join(HERE, "hdl", "swim.toml"), "w", encoding="utf-8", newline="\n") as f:
         f.write('name = "component_basis"\n')
-    return out
+    version = CV.compile_spade()
+    try:
+        compiled = CV.check(jobs=JOBS)
+    except (AssertionError, CV.Unknown) as e:
+        raise SystemExit(f"compiled model: {e}")
+    return {id: (*x, compiled[id][0]) for id, x in out.items()}, version
 
 
 def extra_check(name):
@@ -432,7 +442,7 @@ def main():
         list(pool.map(extra_check, due))
     stamps.update(due)
     json.dump(stamps, open(stamp_file, "w", encoding="utf-8"))
-    hdl = load_hdl(ips)
+    hdl, spade_version = load_hdl(ips)
     import lint_terms
     bad = lint_terms.lint()
     if bad:
@@ -455,7 +465,7 @@ def main():
     legend = "".join(f'<tr><td><span class="sw" style="background:{hexcol(col[s])}"></span></td><td>{s}</td><td>{esc(STATE_NAMES[s])}</td></tr>' for s in [0, 8] + list(range(9, 32)))
     page = TEMPLATE.replace("{NAV}", "".join(nav)).replace("{BODY}", "".join(body)).replace("{LEGEND}", legend) \
         .replace("{N_IP}", str(len(ips))).replace("{N_EXP}", str(n_exp)) \
-        .replace("{STATES}", json.dumps(STATE_NAMES)).replace("{CHARS}", S.CHARS).replace("{N_HDL}", str(len(hdl))).replace("{CELLS}", highlight(__import__("rtl").CELLS.strip())).replace("{FRAME_FIG}", frame_figure()).replace("{N_FIND}", str(sum(len(p.findings) for p in ips))).replace("{N_PIT}", str(sum(isinstance(f, I.Pitfall) for p in ips for f in p.findings)))
+        .replace("{STATES}", json.dumps(STATE_NAMES)).replace("{CHARS}", S.CHARS).replace("{N_HDL}", str(len(hdl))).replace("{CELLS}", highlight(__import__("rtl").CELLS.strip())).replace("{FRAME_FIG}", frame_figure()).replace("{N_FIND}", str(sum(len(p.findings) for p in ips))).replace("{SPADE}", esc(spade_version)).replace("{N_COMP}", str(sum(len(x[3]) for x in hdl.values()))).replace("{N_MODEL}", str(sum(len(x[1]) for x in hdl.values()))).replace("{N_PIT}", str(sum(isinstance(f, I.Pitfall) for p in ips for f in p.findings)))
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write(page)
     print(f"{OUT}: {len(ips)} IPs, {n_exp} experiments ({ran} run now), {len(hdl)} models, {len(page) // 1024} KB, {time.time() - t0:.0f} s")
