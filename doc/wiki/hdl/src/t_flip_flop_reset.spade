@@ -1,0 +1,21 @@
+use lib::cells::delay;
+
+/// T flip-flop with reset: T inverts Q, R clears it, 9 generations later.
+/// T together with R inverts. Q is a level: 1 in every generation while on.
+/// State: the gate cell, and a loop of 5 bits that supplies the ones. T also puts a one into it.
+/// LOOP is the loop's cell where T enters; the shift register holds its last 5 generations.
+/// Start: off, input wires empty, the loop full of ones as drawn on the sheet.
+pub struct TFlipFlopResetOut { q: bool, loop_entry: bool }
+
+pub entity t_flip_flop_reset(tick: clock, toggle: bool, reset_: bool) -> TFlipFlopResetOut {
+    decl loop_entry;
+    decl gate;
+    reg(tick) loop_: uint<5> initial(0b11111) = (loop_ << 1) | (if loop_entry {1} else {0});
+    let toggle_2 = inst delay::<2>(tick, toggle);
+    let write = inst delay::<6>(tick, toggle);
+    let erase = inst delay::<6>(tick, reset_);
+    let q = inst delay::<2>(tick, loop_.msb() && gate);
+    reg(tick) loop_entry initial(true) = toggle_2 || loop_.as_bits()[3];
+    reg(tick) gate initial(false) = if gate {!(write || erase)} else {write};
+    TFlipFlopResetOut { q, loop_entry }
+}

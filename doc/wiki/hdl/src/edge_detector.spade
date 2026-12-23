@@ -1,0 +1,21 @@
+use lib::cells::delay;
+
+/// Edge detector: POSEDGE(t + 17) = X(t) AND NOT X(t - 1), the first one of a run of ones;
+/// NEGEDGE(t + 17) = X(t) AND NOT X(t + 1), the last one of a run.
+/// No state but the wires: a copy of X meets the inverse of a copy one generation apart.
+/// Start: rest, the inverting cells not excited.
+pub struct EdgeDetectorOut { posedge: bool, negedge: bool }
+
+pub entity edge_detector(tick: clock, x: bool) -> EdgeDetectorOut {
+    let x_6 = inst delay::<6>(tick, x);
+    let rise_not = inst delay::<3>(tick, !x_6);
+    let x_8 = inst delay::<8>(tick, x);
+    let rise = x_8 && rise_not;
+    let x_7 = inst delay::<7>(tick, x);
+    let fall_not = inst delay::<3>(tick, !x_7);
+    let x_11 = inst delay::<11>(tick, x);
+    let fall = x_11 && fall_not;
+    let posedge = inst delay::<9>(tick, rise);
+    let negedge = inst delay::<6>(tick, fall);
+    EdgeDetectorOut { posedge, negedge }
+}

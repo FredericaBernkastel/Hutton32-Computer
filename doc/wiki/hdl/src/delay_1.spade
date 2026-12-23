@@ -1,0 +1,10 @@
+use lib::cells::delay;
+
+/// OUT(t + 3) = IN(t), for any stream.
+/// Two cells apart; the confluent cell between adds one generation.
+/// Starts empty.
+pub entity delay_1(tick: clock, in_: bool) -> bool {
+    let line_end = inst delay::<3>(tick, in_);
+    let out_ = line_end;
+    out_
+}

@@ -1,0 +1,23 @@
+use lib::cells::delay;
+
+/// Segment latch: T toggles it, RST clears it; T wins when both reach the gate together.
+/// State: `gate`, the cell beside the valve (1: it stands, 0: ground), and the source ring, five
+/// signals that go round in 5 generations (`source`, `ring`); a pulse on T refills one that is lost.
+/// `valve` is the confluent cell that lets the source ring's ones cross while the gate stands.
+/// OUT is the first cell of the segment's feed; GATE is 1 while the gate stands.
+/// Start: dark, no signal in the wires, the ring full.
+pub struct SegLatchClearOut { out_: bool, gate: bool }
+
+pub entity seg_latch_clear(tick: clock, t: bool, rst: bool) -> SegLatchClearOut {
+    decl source;
+    decl gate;
+    let t_at = inst delay::<6>(tick, t);
+    let rst_at = inst delay::<6>(tick, rst);
+    reg(tick) ring: uint<4> initial(0b1111) = (ring << 1) | (if source {1} else {0});
+    reg(tick) refill initial(false) = t_at;
+    reg(tick) valve initial(false) = gate && source;
+    reg(tick) out_ initial(false) = valve;
+    reg(tick) gate initial(false) = if t_at {!gate} else {gate && !rst_at};
+    reg(tick) source initial(true) = ring.msb() || refill;
+    SegLatchClearOut { out_, gate }
+}

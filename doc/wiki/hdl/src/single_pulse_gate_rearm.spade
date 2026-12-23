@@ -1,0 +1,16 @@
+use lib::cells::delay;
+
+/// Y(t + 7) = IN(t) while the gate is there. The first pulse out removes it; RST toggles it.
+/// `gate`: the cell (193, 34) is there, and the second inverter works.
+/// Two more bits are on their way when the gate goes: a window of 3 generations.
+/// Starts as drawn: gate there, both inverters excited, wires empty.
+pub entity single_pulse_gate_rearm(tick: clock, in_: bool, rst: bool) -> bool {
+    decl gate;
+    reg(tick) in_path: uint<4> initial(0) = (in_path << 1) | (if in_ {1} else {0});
+    let build = inst delay::<4>(tick, rst);
+    let inverted_twice = in_path.msb() && gate;
+    let leaving = inst delay::<2>(tick, inverted_twice);
+    reg(tick) y initial(false) = leaving;
+    reg(tick) gate initial(true) = if gate {!(leaving || build)} else {build};
+    y
+}

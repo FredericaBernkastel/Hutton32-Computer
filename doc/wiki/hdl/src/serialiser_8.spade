@@ -1,0 +1,36 @@
+use lib::cells::delay;
+
+/// Serialiser, 8 bits: OUT(t + 20) = STB(t), OUT(t + 23 + k) = Dk(t), k = 0..7.
+/// Paths of different length into one wire, joined in pairs, then in halves. D0 leaves first.
+/// No state but the paths.
+/// Start state: rest.
+pub entity serialiser_8(
+    tick: clock,
+    stb: bool,
+    d0: bool,
+    d1: bool,
+    d2: bool,
+    d3: bool,
+    d4: bool,
+    d5: bool,
+    d6: bool,
+    d7: bool,
+) -> bool {
+    reg(tick) d1_1 initial(false) = d1;
+    let pair_0 = d0 || d1_1;
+    reg(tick) d3_1 initial(false) = d3;
+    let pair_1 = d2 || d3_1;
+    reg(tick) d5_1 initial(false) = d5;
+    let pair_2 = d4 || d5_1;
+    reg(tick) d7_1 initial(false) = d7;
+    let pair_3 = d6 || d7_1;
+    let pair_1_2 = inst delay::<2>(tick, pair_1);
+    let half_0 = pair_0 || pair_1_2;
+    let pair_3_2 = inst delay::<2>(tick, pair_3);
+    let half_1 = pair_2 || pair_3_2;
+    let half_1_4 = inst delay::<4>(tick, half_1);
+    let word = half_0 || half_1_4;
+    let word_3 = inst delay::<3>(tick, word);
+    let out_ = inst delay::<20>(tick, stb || word_3);
+    out_
+}

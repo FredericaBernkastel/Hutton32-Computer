@@ -1,0 +1,21 @@
+use lib::cells::delay;
+
+/// Y(max(tA, tB) + 13) = 1 for one pulse on A at tA and one on B at tB, in either order.
+/// `bolt_a`, `bolt_b`: the cells (411, 16), (411, 18) are there and hold the output cell shut.
+/// A pulse removes its own bolt; the one that finds both gone goes through and brings both back.
+/// Starts at rest: both bolts there.
+pub entity join(tick: clock, a: bool, b: bool) -> bool {
+    decl bolt_a;
+    decl bolt_b;
+    let a_7 = inst delay::<7>(tick, a);
+    let b_7 = inst delay::<7>(tick, b);
+    let arriving = a_7 || b_7;
+    let fire = (arriving && !bolt_a) && !bolt_b;
+    let restore = inst delay::<10>(tick, fire);
+    let a_6 = inst delay::<6>(tick, a);
+    let b_6 = inst delay::<6>(tick, b);
+    let y = inst delay::<6>(tick, fire);
+    reg(tick) bolt_a initial(true) = bolt_a ^^ (a_6 || restore);
+    reg(tick) bolt_b initial(true) = bolt_b ^^ (b_6 || restore);
+    y
+}

@@ -1,0 +1,22 @@
+use lib::cells::delay;
+
+/// Y(t + 27) = A(t), for any stream; X'(t + 2) = X(t), a wire that crosses the line.
+/// `place`: the cell (258, 65) is there. Each one of the stream builds or destroys it.
+/// The receiver compares the place with itself a generation ago: a change is a one.
+/// Starts as drawn: place empty, line empty, the two inverting cells excited.
+pub struct LineConverterOut { y: bool, line: bool, x_out: bool }
+
+pub entity line_converter(tick: clock, a: bool, x: bool) -> LineConverterOut {
+    decl place;
+    let line_end = inst delay::<10>(tick, a);
+    let sensed = inst delay::<7>(tick, place);
+    reg(tick) sensed_before initial(false) = sensed;
+    let unchanged = !(sensed ^^ sensed_before);
+    reg(tick) unchanged_path: uint<6> initial(0b111111) = (unchanged_path << 1) | (if unchanged {1} else {0});
+    let changed = !unchanged_path.msb();
+    let y = inst delay::<3>(tick, changed);
+    let line = line_end;
+    let x_out = inst delay::<2>(tick, x);
+    reg(tick) place initial(false) = place ^^ line_end;
+    LineConverterOut { y, line, x_out }
+}

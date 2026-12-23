@@ -1,0 +1,32 @@
+use lib::cells::delay;
+
+/// Parallel ROM: a pulse on word line r reads word r, each bit on a bit line of its own.
+/// Stored: word_0 = 11, word_1 = 11 (binary, bit j is column j, column 0 next to the feed).
+/// A one delays the word line by a generation more than a zero: the delays below hold for these words.
+/// A one also leaks into the tap of the word below when that holds a one: an echo 2 generations on.
+/// No state but the wires. Start state: rest.
+pub struct RomParallelOut { d0: bool, d1: bool }
+
+pub entity rom_parallel(tick: clock, w0: bool, w1: bool) -> RomParallelOut {
+    let word_0 = 3u2;
+    let word_1 = 3u2;
+    let w0_7 = inst delay::<7>(tick, w0);
+    let hit_0_0 = w0_7 && word_0.lsb();
+    let w1_7 = inst delay::<7>(tick, w1);
+    let hit_1_0 = w1_7 && word_1.lsb();
+    let column_1_0 = hit_1_0 || (hit_0_0 && word_1.lsb());
+    let column_1_0_2 = inst delay::<2>(tick, column_1_0);
+    let column_0_0 = hit_0_0 || column_1_0_2;
+    let line_0_1 = inst delay::<5>(tick, w0);
+    let line_1_1 = inst delay::<5>(tick, w1);
+    let line_0_1_7 = inst delay::<7>(tick, line_0_1);
+    let hit_0_1 = line_0_1_7 && word_0.msb();
+    let line_1_1_7 = inst delay::<7>(tick, line_1_1);
+    let hit_1_1 = line_1_1_7 && word_1.msb();
+    let column_1_1 = hit_1_1 || (hit_0_1 && word_1.msb());
+    let column_1_1_2 = inst delay::<2>(tick, column_1_1);
+    let column_0_1 = hit_0_1 || column_1_1_2;
+    reg(tick) d0 initial(false) = column_0_0;
+    reg(tick) d1 initial(false) = column_0_1;
+    RomParallelOut { d0, d1 }
+}

@@ -1,0 +1,20 @@
+use lib::cells::delay;
+
+/// Serial address decoder, final stage: STB0(t + 16) = STB(t) AND NOT D(t), Q1(t + 16) = D(t).
+/// State: `block`, a cell that one pulse builds and the next destroys; it stops STB only in
+/// the generation in which it is new. D gives two pulses, so `block` lasts one generation.
+/// Starts at rest, no cell. Exact for every input; the function holds while ones of D are apart.
+pub struct AddressDecoderFinalOut { stb0: bool, q1: bool }
+
+pub entity address_decoder_final(tick: clock, stb: bool, d: bool) -> AddressDecoderFinalOut {
+    decl fresh;
+    let d_pulse = inst delay::<9>(tick, d);
+    reg(tick) d_pulse_again initial(false) = d_pulse;
+    let pulse = d_pulse || d_pulse_again;
+    let stb_at_block = inst delay::<10>(tick, stb);
+    let stb0 = inst delay::<6>(tick, stb_at_block && !fresh);
+    let q1 = inst delay::<16>(tick, d);
+    reg(tick) block initial(false) = block ^^ pulse;
+    reg(tick) fresh initial(false) = pulse && !block;
+    AddressDecoderFinalOut { stb0, q1 }
+}

@@ -1,0 +1,10 @@
+use lib::cells::delay;
+
+/// OUT(t + 60) = IN(t), for any stream.
+/// Nine cells apart; the folded wire with its 15 confluent cells adds 51.
+/// Starts empty.
+pub entity delay_51(tick: clock, in_: bool) -> bool {
+    let line_end = inst delay::<60>(tick, in_);
+    let out_ = line_end;
+    out_
+}

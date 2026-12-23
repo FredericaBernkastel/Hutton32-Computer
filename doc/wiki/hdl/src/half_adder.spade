@@ -1,0 +1,21 @@
+use lib::cells::delay;
+
+/// Half adder: S(t + 16) = A(t) XOR B(t), C(t + 16) = A(t) AND B(t).
+/// No state but the wires. The sum is an XNOR cell followed by an inverting cell.
+/// Start: rest. The inverter then sends three ones, at S in generations 10 to 12, before the first
+/// stage's output reaches it.
+pub struct HalfAdderOut { s: bool, c: bool }
+
+pub entity half_adder(tick: clock, a: bool, b: bool) -> HalfAdderOut {
+    let a_3 = inst delay::<3>(tick, a);
+    let b_3 = inst delay::<3>(tick, b);
+    let agree = !(a_3 ^^ b_3);
+    reg(tick) agree_line: uint<3> initial(0) = (agree_line << 1) | (if agree {1} else {0});
+    let differ = !agree_line.msb();
+    let a_12 = inst delay::<12>(tick, a);
+    let b_12 = inst delay::<12>(tick, b);
+    let carry = a_12 && b_12;
+    let s = inst delay::<10>(tick, differ);
+    let c = inst delay::<4>(tick, carry);
+    HalfAdderOut { s, c }
+}

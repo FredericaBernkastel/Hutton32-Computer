@@ -1,0 +1,7 @@
+use lib::cells::delay;
+
+/// NOT: Y(t + 7) = NOT A(t). A source of ones while A is 0.
+pub entity gate_not(tick: clock, a: bool) -> bool {
+    let y = inst delay::<7>(tick, !a);
+    y
+}

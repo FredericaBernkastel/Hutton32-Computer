@@ -1,0 +1,49 @@
+use lib::cells::delay;
+
+/// Demultiplexer 1:4: DATA goes to one of Y0..Y3, 34 generations later; a CTL pulse moves on.
+/// A CTL pulse at t applies to DATA from t + 1 on. The order is Y0, Y1, Y2, Y3 and round.
+/// For that, CTL pulses must be at least 2 generations apart. The model holds for closer ones too:
+/// bits of DATA then leave at two outputs or at none, as in the cells.
+/// State: eight bolt cells. The first stage sends DATA, and the CTL pulse itself, into the upper or
+/// the lower branch; the pulse then switches the inner and the outer bolt of that branch.
+/// Start: as drawn on the sheet, Y0 selected, wires empty.
+pub struct Demux14Out { y0: bool, y1: bool, y2: bool, y3: bool }
+
+pub entity demux_1_4(tick: clock, ctl: bool, data: bool) -> Demux14Out {
+    decl ctl_bolt_upper;
+    decl data_bolt_upper;
+    decl bolt_upper_inner;
+    decl bolt_upper_outer;
+    decl ctl_bolt_lower;
+    decl data_bolt_lower;
+    decl bolt_lower_inner;
+    decl bolt_lower_outer;
+    let write = inst delay::<13>(tick, ctl);
+    reg(tick) ctl_arrive initial(false) = write;
+    let data_arrive = inst delay::<13>(tick, data);
+    let ctl_upper = ctl_arrive && !ctl_bolt_upper;
+    let data_upper = data_arrive && !data_bolt_upper;
+    let write_upper_inner = inst delay::<9>(tick, ctl_upper);
+    reg(tick) write_upper_outer initial(false) = write_upper_inner;
+    let at_upper_outer = inst delay::<11>(tick, data_upper);
+    reg(tick) at_upper_inner initial(false) = at_upper_outer;
+    let y2 = inst delay::<9>(tick, at_upper_inner && !bolt_upper_inner);
+    let y0 = inst delay::<10>(tick, at_upper_outer && !bolt_upper_outer);
+    let ctl_lower = ctl_arrive && !ctl_bolt_lower;
+    let data_lower = data_arrive && !data_bolt_lower;
+    let write_lower_inner = inst delay::<9>(tick, ctl_lower);
+    reg(tick) write_lower_outer initial(false) = write_lower_inner;
+    let at_lower_outer = inst delay::<11>(tick, data_lower);
+    reg(tick) at_lower_inner initial(false) = at_lower_outer;
+    let y1 = inst delay::<9>(tick, at_lower_inner && !bolt_lower_inner);
+    let y3 = inst delay::<10>(tick, at_lower_outer && !bolt_lower_outer);
+    reg(tick) data_bolt_upper initial(false) = data_bolt_upper ^^ write;
+    reg(tick) data_bolt_lower initial(true) = data_bolt_lower ^^ write;
+    reg(tick) ctl_bolt_upper initial(false) = ctl_bolt_upper ^^ write;
+    reg(tick) ctl_bolt_lower initial(true) = ctl_bolt_lower ^^ write;
+    reg(tick) bolt_upper_inner initial(true) = bolt_upper_inner ^^ write_upper_inner;
+    reg(tick) bolt_upper_outer initial(false) = bolt_upper_outer ^^ write_upper_outer;
+    reg(tick) bolt_lower_inner initial(true) = bolt_lower_inner ^^ write_lower_inner;
+    reg(tick) bolt_lower_outer initial(false) = bolt_lower_outer ^^ write_lower_outer;
+    Demux14Out { y0, y1, y2, y3 }
+}

@@ -1,0 +1,19 @@
+use lib::cells::delay;
+
+/// Demultiplexer 1:2: DATA goes to Y0 or Y1, 12 generations later; a CTL pulse switches.
+/// A CTL pulse at t applies to DATA from t + 2 on. CTL may be 1 in every generation.
+/// State: two bolt cells, of which one is there and closes its output.
+/// Start: as drawn on the sheet, Y0 selected, wires empty.
+pub struct Demux12Out { y0: bool, y1: bool }
+
+pub entity demux_1_2(tick: clock, ctl: bool, data: bool) -> Demux12Out {
+    decl bolt_y0;
+    decl bolt_y1;
+    let write = inst delay::<10>(tick, ctl);
+    let arrive = inst delay::<9>(tick, data);
+    let y0 = inst delay::<3>(tick, arrive && !bolt_y0);
+    let y1 = inst delay::<3>(tick, arrive && !bolt_y1);
+    reg(tick) bolt_y0 initial(false) = bolt_y0 ^^ write;
+    reg(tick) bolt_y1 initial(true) = bolt_y1 ^^ write;
+    Demux12Out { y0, y1 }
+}

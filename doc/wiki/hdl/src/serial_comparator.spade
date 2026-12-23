@@ -1,0 +1,27 @@
+use lib::cells::delay;
+
+/// Serial equality comparator, 8 bits: EQ(t + 38) = STB_IN(t) AND A(t + i) = B(t + i) for i = 0..7.
+/// STB_OUT(t + 38) = STB_IN(t). STB_IN comes with d0. No state but the wires.
+/// Three stages double the length compared: g1 spans 2 bits, g2 spans 4, g3 spans 8.
+/// Starts at rest, wires empty.
+pub struct SerialComparatorOut { stb_out: bool, eq: bool }
+
+pub entity serial_comparator(tick: clock, stb_in: bool, a: bool, b: bool) -> SerialComparatorOut {
+    let a_4 = inst delay::<4>(tick, a);
+    let b_4 = inst delay::<4>(tick, b);
+    let agree = !(a_4 ^^ b_4);
+    let agree_8 = inst delay::<8>(tick, agree);
+    let agree_9 = inst delay::<9>(tick, agree);
+    let g1 = agree_8 && agree_9;
+    let g1_5 = inst delay::<5>(tick, g1);
+    let g1_7 = inst delay::<7>(tick, g1);
+    let g2 = g1_5 && g1_7;
+    let g2_7 = inst delay::<7>(tick, g2);
+    let g2_11 = inst delay::<11>(tick, g2);
+    let g3 = g2_7 && g2_11;
+    let stb_at_gate = inst delay::<34>(tick, stb_in);
+    let stb_out = inst delay::<4>(tick, stb_at_gate);
+    let g3_3 = inst delay::<3>(tick, g3);
+    let eq = inst delay::<4>(tick, stb_at_gate && g3_3);
+    SerialComparatorOut { stb_out, eq }
+}

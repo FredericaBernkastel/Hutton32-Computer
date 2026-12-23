@@ -1,0 +1,87 @@
+use lib::cells::delay;
+
+/// Seven-segment digit, compact, with equal paths.
+/// RST and a word on A..G in one generation load the word; without RST a pulse on X toggles X.
+/// Every input takes 189 generations to its gate and RST takes 188, so the clear comes first.
+/// State a segment: `x_gate`, and the source ring (`x_source`, `x_ring`), 5 signals that go round.
+/// YX is the first cell of the feed of segment X: the segment is lit while it is 1.
+/// Start: all segments dark, no signal in the wires, the rings full.
+pub struct SevenSegmentBOut { yg: bool, yf: bool, ye: bool, yd: bool, yc: bool, yb: bool, ya: bool }
+
+pub entity seven_segment_b(
+    tick: clock,
+    g: bool,
+    f: bool,
+    e: bool,
+    d: bool,
+    c: bool,
+    b: bool,
+    a: bool,
+    rst: bool,
+) -> SevenSegmentBOut {
+    decl g_source;
+    decl g_gate;
+    decl f_source;
+    decl f_gate;
+    decl e_source;
+    decl e_gate;
+    decl d_source;
+    decl d_gate;
+    decl c_source;
+    decl c_gate;
+    decl b_source;
+    decl b_gate;
+    decl a_source;
+    decl a_gate;
+    let rst_at = inst delay::<187>(tick, rst);
+    let g_t_at = inst delay::<188>(tick, g);
+    reg(tick) g_ring: uint<4> initial(0b1111) = (g_ring << 1) | (if g_source {1} else {0});
+    reg(tick) g_refill initial(false) = g_t_at;
+    reg(tick) g_valve initial(false) = g_gate && g_source;
+    reg(tick) yg initial(false) = g_valve;
+    let f_t_at = inst delay::<188>(tick, f);
+    reg(tick) f_ring: uint<4> initial(0b1111) = (f_ring << 1) | (if f_source {1} else {0});
+    reg(tick) f_refill initial(false) = f_t_at;
+    reg(tick) f_valve initial(false) = f_gate && f_source;
+    reg(tick) yf initial(false) = f_valve;
+    let e_t_at = inst delay::<188>(tick, e);
+    reg(tick) e_ring: uint<4> initial(0b1111) = (e_ring << 1) | (if e_source {1} else {0});
+    reg(tick) e_refill initial(false) = e_t_at;
+    reg(tick) e_valve initial(false) = e_gate && e_source;
+    reg(tick) ye initial(false) = e_valve;
+    let d_t_at = inst delay::<188>(tick, d);
+    reg(tick) d_ring: uint<4> initial(0b1111) = (d_ring << 1) | (if d_source {1} else {0});
+    reg(tick) d_refill initial(false) = d_t_at;
+    reg(tick) d_valve initial(false) = d_gate && d_source;
+    reg(tick) yd initial(false) = d_valve;
+    let c_t_at = inst delay::<188>(tick, c);
+    reg(tick) c_ring: uint<4> initial(0b1111) = (c_ring << 1) | (if c_source {1} else {0});
+    reg(tick) c_refill initial(false) = c_t_at;
+    reg(tick) c_valve initial(false) = c_gate && c_source;
+    reg(tick) yc initial(false) = c_valve;
+    let b_t_at = inst delay::<188>(tick, b);
+    reg(tick) b_ring: uint<4> initial(0b1111) = (b_ring << 1) | (if b_source {1} else {0});
+    reg(tick) b_refill initial(false) = b_t_at;
+    reg(tick) b_valve initial(false) = b_gate && b_source;
+    reg(tick) yb initial(false) = b_valve;
+    let a_t_at = inst delay::<188>(tick, a);
+    reg(tick) a_ring: uint<4> initial(0b1111) = (a_ring << 1) | (if a_source {1} else {0});
+    reg(tick) a_refill initial(false) = a_t_at;
+    reg(tick) a_valve initial(false) = a_gate && a_source;
+    reg(tick) ya initial(false) = a_valve;
+    reg(tick) g_gate initial(false) = if g_t_at {!g_gate} else {g_gate && !rst_at};
+    reg(tick) g_source initial(true) = g_ring.msb() || g_refill;
+    reg(tick) f_gate initial(false) = if f_t_at {!f_gate} else {f_gate && !rst_at};
+    reg(tick) f_source initial(true) = f_ring.msb() || f_refill;
+    reg(tick) e_gate initial(false) = if e_t_at {!e_gate} else {e_gate && !rst_at};
+    reg(tick) e_source initial(true) = e_ring.msb() || e_refill;
+    reg(tick) d_gate initial(false) = if d_t_at {!d_gate} else {d_gate && !rst_at};
+    reg(tick) d_source initial(true) = d_ring.msb() || d_refill;
+    reg(tick) c_gate initial(false) = if c_t_at {!c_gate} else {c_gate && !rst_at};
+    reg(tick) c_source initial(true) = c_ring.msb() || c_refill;
+    reg(tick) b_gate initial(false) = if b_t_at {!b_gate} else {b_gate && !rst_at};
+    reg(tick) b_source initial(true) = b_ring.msb() || b_refill;
+    reg(tick) a_gate initial(false) = if a_t_at {!a_gate} else {a_gate && !rst_at};
+    reg(tick) a_source initial(true) = a_ring.msb() || a_refill;
+    SevenSegmentBOut { yg, yf, ye, yd, yc, yb, ya }
+}

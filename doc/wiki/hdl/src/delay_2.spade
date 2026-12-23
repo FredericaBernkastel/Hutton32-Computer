@@ -1,0 +1,10 @@
+use lib::cells::delay;
+
+/// OUT(t + 5) = IN(t), for any stream.
+/// Three cells apart; the detour adds two generations.
+/// Starts empty.
+pub entity delay_2(tick: clock, in_: bool) -> bool {
+    let line_end = inst delay::<5>(tick, in_);
+    let out_ = line_end;
+    out_
+}

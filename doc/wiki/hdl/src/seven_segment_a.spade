@@ -1,0 +1,101 @@
+use lib::cells::delay;
+
+/// Seven-segment digit, unequal paths: a pulse on X toggles segment X, RST darkens all that are lit.
+/// Each segment is a toggle latch with read-back reset behind its own input and reset path.
+/// State: one gate a segment (`a_gate` .. `g_gate`); `ring` stands for the seven source rings.
+/// YX is the first cell of the feed of segment X: the segment is lit while it is 1.
+/// Start: all segments dark, no signal in the wires, the rings full.
+pub struct SevenSegmentAOut { yg: bool, yf: bool, ye: bool, yd: bool, yc: bool, yb: bool, ya: bool }
+
+pub entity seven_segment_a(
+    tick: clock,
+    g: bool,
+    f: bool,
+    e: bool,
+    d: bool,
+    c: bool,
+    b: bool,
+    a: bool,
+    rst: bool,
+) -> SevenSegmentAOut {
+    decl g_gate;
+    decl ring;
+    decl f_gate;
+    decl e_gate;
+    decl d_gate;
+    decl c_gate;
+    decl b_gate;
+    decl a_gate;
+    reg(tick) g_fed initial(false) = g_gate && ring;
+    let g_light = g_gate && g_fed;
+    let g_read = inst delay::<7>(tick, g_light);
+    let g_rst_at = inst delay::<51>(tick, rst);
+    let g_clear = g_rst_at && g_read;
+    let g_t_at = inst delay::<63>(tick, g);
+    let g_clear_at = inst delay::<7>(tick, g_clear);
+    let g_write = g_t_at || g_clear_at;
+    reg(tick) yg initial(false) = g_light;
+    reg(tick) f_fed initial(false) = f_gate && ring;
+    let f_light = f_gate && f_fed;
+    let f_read = inst delay::<7>(tick, f_light);
+    let f_rst_at = inst delay::<58>(tick, rst);
+    let f_clear = f_rst_at && f_read;
+    let f_t_at = inst delay::<67>(tick, f);
+    let f_clear_at = inst delay::<7>(tick, f_clear);
+    let f_write = f_t_at || f_clear_at;
+    reg(tick) yf initial(false) = f_light;
+    reg(tick) e_fed initial(false) = e_gate && ring;
+    let e_light = e_gate && e_fed;
+    let e_read = inst delay::<7>(tick, e_light);
+    let e_rst_at = inst delay::<26>(tick, rst);
+    let e_clear = e_rst_at && e_read;
+    let e_t_at = inst delay::<35>(tick, e);
+    let e_clear_at = inst delay::<7>(tick, e_clear);
+    let e_write = e_t_at || e_clear_at;
+    reg(tick) ye initial(false) = e_light;
+    reg(tick) d_fed initial(false) = d_gate && ring;
+    let d_light = d_gate && d_fed;
+    let d_read = inst delay::<7>(tick, d_light);
+    let d_rst_at = inst delay::<19>(tick, rst);
+    let d_clear = d_rst_at && d_read;
+    let d_t_at = inst delay::<27>(tick, d);
+    let d_clear_at = inst delay::<7>(tick, d_clear);
+    let d_write = d_t_at || d_clear_at;
+    reg(tick) yd initial(false) = d_light;
+    reg(tick) c_fed initial(false) = c_gate && ring;
+    let c_light = c_gate && c_fed;
+    let c_read = inst delay::<7>(tick, c_light);
+    let c_rst_at = inst delay::<72>(tick, rst);
+    let c_clear = c_rst_at && c_read;
+    let c_t_at = inst delay::<86>(tick, c);
+    let c_clear_at = inst delay::<7>(tick, c_clear);
+    let c_write = c_t_at || c_clear_at;
+    reg(tick) yc initial(false) = c_light;
+    reg(tick) b_fed initial(false) = b_gate && ring;
+    let b_light = b_gate && b_fed;
+    let b_read = inst delay::<7>(tick, b_light);
+    let b_rst_at = inst delay::<100>(tick, rst);
+    let b_clear = b_rst_at && b_read;
+    let b_t_at = inst delay::<108>(tick, b);
+    let b_clear_at = inst delay::<7>(tick, b_clear);
+    let b_write = b_t_at || b_clear_at;
+    reg(tick) yb initial(false) = b_light;
+    reg(tick) a_fed initial(false) = a_gate && ring;
+    let a_light = a_gate && a_fed;
+    let a_read = inst delay::<7>(tick, a_light);
+    let a_rst_at = inst delay::<80>(tick, rst);
+    let a_clear = a_rst_at && a_read;
+    let a_t_at = inst delay::<79>(tick, a);
+    let a_clear_at = inst delay::<7>(tick, a_clear);
+    let a_write = a_t_at || a_clear_at;
+    reg(tick) ya initial(false) = a_light;
+    reg(tick) ring initial(true) = ring;
+    reg(tick) g_gate initial(false) = g_gate ^^ g_write;
+    reg(tick) f_gate initial(false) = f_gate ^^ f_write;
+    reg(tick) e_gate initial(false) = e_gate ^^ e_write;
+    reg(tick) d_gate initial(false) = d_gate ^^ d_write;
+    reg(tick) c_gate initial(false) = c_gate ^^ c_write;
+    reg(tick) b_gate initial(false) = b_gate ^^ b_write;
+    reg(tick) a_gate initial(false) = a_gate ^^ a_write;
+    SevenSegmentAOut { yg, yf, ye, yd, yc, yb, ya }
+}

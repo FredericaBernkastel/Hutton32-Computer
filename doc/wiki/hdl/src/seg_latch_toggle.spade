@@ -1,0 +1,24 @@
+use lib::cells::delay;
+
+/// Segment latch: T toggles it, RST turns it off by toggling it if it was lit.
+/// State: `gate`, the cell that joins the source ring to the segment (1: it stands, 0: ground).
+/// RST meets the segment's own light, 7 generations old, in an AND; the result toggles the gate.
+/// OUT is the first cell of the segment's feed; GATE is 1 while the gate stands.
+/// Start: dark, no signal in the wires, the ring full.
+pub struct SegLatchToggleOut { out_: bool, gate: bool }
+
+pub entity seg_latch_toggle(tick: clock, t: bool, rst: bool) -> SegLatchToggleOut {
+    decl gate;
+    decl ring;
+    reg(tick) fed initial(false) = gate && ring;
+    let light = gate && fed;
+    let read = inst delay::<7>(tick, light);
+    let clear = rst && read;
+    let t_at = inst delay::<4>(tick, t);
+    let clear_at = inst delay::<7>(tick, clear);
+    let write = t_at || clear_at;
+    reg(tick) out_ initial(false) = light;
+    reg(tick) ring initial(true) = ring;
+    reg(tick) gate initial(false) = gate ^^ write;
+    SegLatchToggleOut { out_, gate }
+}

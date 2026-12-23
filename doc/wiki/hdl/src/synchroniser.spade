@@ -1,0 +1,85 @@
+use lib::cells::delay;
+
+/// Synchroniser: a frame 1 0 0 d0 .. d3 that arrives on IN at any time is kept and leaves on OUT
+/// in step with the internal clock, its first bit 80 generations after CLK.
+/// State: gate and stop as in the deserialiser; waiting, a frame is kept; bit_0 .. bit_3, its
+/// data d0 .. d3. Each is a cell that a pulse toggles: a second frame before the read is combined with
+/// the first by XOR.
+/// Clock: one pulse in ring, 64 generations around; arm grows by a cell a lap, and the fourth lap
+/// runs out over it and clears it: a CLK every 256 generations.
+/// Start state: the sheet's own (CLK at 85 + 256 k), no frame kept.
+pub struct SynchroniserOut { out_: bool, clk: bool }
+
+pub entity synchroniser(tick: clock, in_: bool) -> SynchroniserOut {
+    decl gate;
+    decl stop;
+    decl lap;
+    decl arm;
+    decl waiting;
+    decl bit_0;
+    decl bit_1;
+    decl bit_2;
+    decl bit_3;
+    let copy = inst delay::<3>(tick, in_);
+    reg(tick) inverted: uint<4> initial(0b1111) = (inverted << 1) | (if !copy {1} else {0});
+    reg(tick) seen initial(false) = !inverted.msb() && gate;
+    reg(tick) burn initial(false) = seen;
+    let rebuild = inst delay::<9>(tick, seen);
+    let stop_write = inst delay::<8>(tick, seen);
+    let copy_14 = inst delay::<14>(tick, copy);
+    reg(tick) data initial(false) = copy_14 && !stop;
+    reg(tick) ring: uint<63> initial(0x8000000000000) = (ring << 1) | (if lap {1} else {0});
+    let clk = inst delay::<9>(tick, lap && (arm == 3u2));
+    let clk_16 = inst delay::<16>(tick, clk);
+    reg(tick) crossed initial(false) = clk_16 && waiting;
+    reg(tick) d49 initial(false) = crossed && waiting;
+    let read = d49 && waiting;
+    let read_3 = inst delay::<3>(tick, read);
+    let taken = read_3 && waiting;
+    let seen_18 = inst delay::<18>(tick, seen);
+    let taken_3 = inst delay::<3>(tick, taken);
+    let bits_0 = inst delay::<12>(tick, data);
+    let pulse_0 = inst delay::<25>(tick, seen);
+    let scan_0 = inst delay::<32>(tick, read);
+    let start_bit = inst delay::<62>(tick, read);
+    reg(tick) ones_0: uint<6> initial(0) = (ones_0 << 1) | (if bit_0 {1} else {0});
+    let write_0 = inst delay::<5>(tick, bits_0 && pulse_0);
+    let t1: uint<4> = trunc(ones_0);
+    let clear_0 = inst delay::<7>(tick, scan_0 && (t1 == 15u4));
+    let sent_0 = inst delay::<33>(tick, scan_0 && ones_0.msb());
+    let bits_1 = inst delay::<5>(tick, bits_0);
+    let pulse_1 = inst delay::<6>(tick, pulse_0);
+    let scan_1 = inst delay::<5>(tick, scan_0);
+    reg(tick) ones_1: uint<6> initial(0) = (ones_1 << 1) | (if bit_1 {1} else {0});
+    let write_1 = inst delay::<5>(tick, bits_1 && pulse_1);
+    let t2: uint<4> = trunc(ones_1);
+    let clear_1 = inst delay::<7>(tick, scan_1 && (t2 == 15u4));
+    let sent_1 = inst delay::<29>(tick, scan_1 && ones_1.msb());
+    let bits_2 = inst delay::<5>(tick, bits_1);
+    let pulse_2 = inst delay::<6>(tick, pulse_1);
+    let scan_2 = inst delay::<5>(tick, scan_1);
+    reg(tick) ones_2: uint<6> initial(0) = (ones_2 << 1) | (if bit_2 {1} else {0});
+    let write_2 = inst delay::<5>(tick, bits_2 && pulse_2);
+    let t3: uint<4> = trunc(ones_2);
+    let clear_2 = inst delay::<7>(tick, scan_2 && (t3 == 15u4));
+    let sent_2 = inst delay::<25>(tick, scan_2 && ones_2.msb());
+    let bits_3 = inst delay::<5>(tick, bits_2);
+    let pulse_3 = inst delay::<6>(tick, pulse_2);
+    let scan_3 = inst delay::<5>(tick, scan_2);
+    reg(tick) ones_3: uint<6> initial(0) = (ones_3 << 1) | (if bit_3 {1} else {0});
+    let write_3 = inst delay::<5>(tick, bits_3 && pulse_3);
+    let t4: uint<4> = trunc(ones_3);
+    let clear_3 = inst delay::<7>(tick, scan_3 && (t4 == 15u4));
+    let sent_3 = inst delay::<21>(tick, scan_3 && ones_3.msb());
+    let out_ = (((start_bit || sent_0) || sent_1) || sent_2) || sent_3;
+    reg(tick) gate initial(true) = if rebuild {!gate} else {gate && !burn};
+    reg(tick) stop initial(false) = stop ^^ (stop_write || rebuild);
+    reg(tick) lap initial(false) = ring.msb();
+    reg(tick) arm: uint<2> initial(2) = if lap {arm +. 1u2} else {arm};
+    reg(tick) waiting initial(false) = waiting ^^ (seen_18 || taken_3);
+    reg(tick) bit_0 initial(false) = bit_0 ^^ (write_0 || clear_0);
+    reg(tick) bit_1 initial(false) = bit_1 ^^ (write_1 || clear_1);
+    reg(tick) bit_2 initial(false) = bit_2 ^^ (write_2 || clear_2);
+    reg(tick) bit_3 initial(false) = bit_3 ^^ (write_3 || clear_3);
+    SynchroniserOut { out_, clk }
+}

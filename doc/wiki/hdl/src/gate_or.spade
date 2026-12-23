@@ -1,0 +1,7 @@
+use lib::cells::delay;
+
+/// OR: Y(t + 3) = A(t) OR B(t). Two wires that end in one cell.
+pub entity gate_or(tick: clock, a: bool, b: bool) -> bool {
+    let y = inst delay::<3>(tick, a || b);
+    y
+}

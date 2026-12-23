@@ -1,0 +1,28 @@
+use lib::cells::delay;
+
+/// Start-bit separator: takes frames with 16 data bits apart into strobe and data.
+/// A frame, in time order: the start bit 1, two guard bits 0, 16 data bits, d0 first.
+/// STB(t + 25) for the start bit IN(t); D(t + 24) = IN(t) for the data bits: d0 is 2 after STB.
+/// Frames may follow each other every 19 generations. The model holds for any stream of bits.
+/// State: the gate cell, there while the circuit waits for a start bit and gone for 16
+/// generations after one; the bolt cell, there for the one generation that keeps it out of D.
+/// Start: as drawn on the sheet, waiting, the line empty, the detector's inverters excited.
+pub struct StartBitSeparator16Out { stb: bool, d: bool }
+
+pub entity start_bit_separator_16(tick: clock, in_: bool) -> StartBitSeparator16Out {
+    decl gate;
+    decl bolt;
+    let in_3 = inst delay::<3>(tick, in_);
+    reg(tick) idle: uint<4> initial(0b1111) = (idle << 1) | (if !in_3 {1} else {0});
+    let detect = !idle.msb() && gate;
+    let close = inst delay::<2>(tick, detect);
+    let reopen = inst delay::<18>(tick, detect);
+    let write_bolt = inst delay::<10>(tick, detect);
+    reg(tick) erase_bolt initial(false) = write_bolt;
+    let stb = inst delay::<18>(tick, detect);
+    let in_18 = inst delay::<18>(tick, in_);
+    let d = inst delay::<6>(tick, in_18 && !bolt);
+    reg(tick) gate initial(true) = if gate {!(close || reopen)} else {reopen};
+    reg(tick) bolt initial(false) = bolt ^^ (write_bolt || erase_bolt);
+    StartBitSeparator16Out { stb, d }
+}

@@ -1,0 +1,26 @@
+use lib::cells::delay;
+
+/// Word splitter: the word d0 .. d63 on D from t, with a strobe at t, leaves as two halves:
+/// Q0(t + 75 + i) = D(t + i), Q1(t + 75 + i) = D(t + 32 + i), i = 0..31.
+/// State: bolt_0 and bolt_1, the cells that close the two gates. Every strobe toggles
+/// them; it reaches each twice, 33 generations apart.
+/// Start state: rest, the upper gate open, the lower one closed.
+pub struct WordSplitter64Out { q0: bool, stb0: bool, q1: bool, stb1: bool }
+
+pub entity word_splitter_64(tick: clock, d: bool, stb_in: bool) -> WordSplitter64Out {
+    decl bolt_0;
+    decl bolt_1;
+    let first_0 = inst delay::<49>(tick, stb_in);
+    let first_1 = inst delay::<54>(tick, stb_in);
+    let second_0 = inst delay::<33>(tick, first_0);
+    let second_1 = inst delay::<33>(tick, first_1);
+    let d_0 = inst delay::<18>(tick, d);
+    let q0 = inst delay::<57>(tick, d_0 && !bolt_0);
+    let stb0 = inst delay::<75>(tick, stb_in);
+    let d_1 = inst delay::<23>(tick, d);
+    let q1 = inst delay::<20>(tick, d_1 && !bolt_1);
+    let stb1 = inst delay::<75>(tick, stb_in);
+    reg(tick) bolt_0 initial(false) = bolt_0 ^^ (first_0 || second_0);
+    reg(tick) bolt_1 initial(true) = bolt_1 ^^ (first_1 || second_1);
+    WordSplitter64Out { q0, stb0, q1, stb1 }
+}

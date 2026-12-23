@@ -1,0 +1,13 @@
+use lib::cells::delay;
+
+/// Y is 1 every 7 generations: a ring of 7 generations with 1 pulse in it.
+/// Y(t) = Y(t - 7) OR START(t - 5). START is an optional input, not wired on the sheet.
+/// `head` is the ring's place at Y, `ring` the places behind it. Starts as drawn, running.
+pub entity clock_7(tick: clock, start: bool) -> bool {
+    decl head;
+    reg(tick) ring: uint<6> initial(0b000010) = (ring << 1) | (if head {1} else {0});
+    let joining = inst delay::<4>(tick, start);
+    let y = head;
+    reg(tick) head initial(false) = ring.msb() || joining;
+    y
+}

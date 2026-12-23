@@ -1,0 +1,11 @@
+use lib::cells::delay;
+
+/// NAND: Y(t + 11) = NOT (A(t) AND B(t)). The AND cell, then the NOT.
+pub entity gate_nand(tick: clock, a: bool, b: bool) -> bool {
+    reg(tick) a_1 initial(false) = a;
+    reg(tick) b_1 initial(false) = b;
+    let both = a_1 && b_1;
+    let both_3 = inst delay::<3>(tick, both);
+    let y = inst delay::<7>(tick, !both_3);
+    y
+}

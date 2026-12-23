@@ -1,0 +1,33 @@
+use lib::cells::delay;
+
+/// Sequence detectors, 2 bits, four independent circuits: Yab fires when a, then b arrived.
+/// Latency from the first bit: 15 (Y00), 14 (Y01), 15 (Y10), 12 (Y11). No state but the wires.
+/// Starts at rest, wires empty: Y00 is 1 from generation 15 on while its input is 0.
+pub struct SequenceDetectorPairsOut { y00: bool, y01: bool, y10: bool, y11: bool }
+
+pub entity sequence_detector_pairs(
+    tick: clock,
+    d00: bool,
+    d01: bool,
+    d10: bool,
+    d11: bool,
+) -> SequenceDetectorPairsOut {
+    let inv00 = !d00;
+    let d01_4 = inst delay::<4>(tick, d01);
+    let inv01 = !d01_4;
+    let d10_4 = inst delay::<4>(tick, d10);
+    let inv10 = !d10_4;
+    let inv00_12 = inst delay::<12>(tick, inv00);
+    let inv00_11 = inst delay::<11>(tick, inv00);
+    let y00 = inst delay::<3>(tick, inv00_12 && inv00_11);
+    let inv01_6 = inst delay::<6>(tick, inv01);
+    let d01_9 = inst delay::<9>(tick, d01);
+    let y01 = inst delay::<4>(tick, inv01_6 && d01_9);
+    let d10_11 = inst delay::<11>(tick, d10);
+    let inv10_6 = inst delay::<6>(tick, inv10);
+    let y10 = inst delay::<4>(tick, d10_11 && inv10_6);
+    let d11_9 = inst delay::<9>(tick, d11);
+    let d11_8 = inst delay::<8>(tick, d11);
+    let y11 = inst delay::<3>(tick, d11_9 && d11_8);
+    SequenceDetectorPairsOut { y00, y01, y10, y11 }
+}

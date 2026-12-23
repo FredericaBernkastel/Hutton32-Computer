@@ -1,0 +1,16 @@
+use lib::cells::delay;
+
+/// AND gate with pass-through: Aout(t + 10) = A(t), and AB(t + 8) = A(t) AND B(t + 1).
+/// B must arrive one generation after the bit of A it belongs to. No state but the wires.
+/// Both outputs must be continued by a wire or end in a confluent cell.
+/// Start: rest.
+pub struct AndTapOut { aout: bool, ab: bool }
+
+pub entity and_tap(tick: clock, a: bool, b: bool) -> AndTapOut {
+    let a_3 = inst delay::<3>(tick, a);
+    let b_2 = inst delay::<2>(tick, b);
+    let product = a_3 && b_2;
+    let aout = inst delay::<10>(tick, a);
+    let ab = inst delay::<5>(tick, product);
+    AndTapOut { aout, ab }
+}

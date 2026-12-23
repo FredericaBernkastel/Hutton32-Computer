@@ -1,0 +1,13 @@
+use lib::cells::delay;
+
+/// Y is 1 every 3 generations: a ring of 6 generations with 2 pulses in it.
+/// Y(t) = Y(t - 6) OR START(t - 4). START is an optional input, not wired on the sheet.
+/// `head` is the ring's place at Y, `ring` the places behind it. Starts as drawn, running.
+pub entity clock_3(tick: clock, start: bool) -> bool {
+    decl head;
+    reg(tick) ring: uint<5> initial(0b00100) = (ring << 1) | (if head {1} else {0});
+    let joining = inst delay::<3>(tick, start);
+    let y = head;
+    reg(tick) head initial(true) = ring.msb() || joining;
+    y
+}

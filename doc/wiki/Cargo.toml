@@ -1,0 +1,20 @@
+# The probe the component basis is studied with (README.md): GHL steps a pattern a generation at a
+# time while cells are set at given generations and watched. A workspace of its own, as bench-ui
+# is; GHL without its GPU engines, since the sheet is a few hundred cells a side.
+[package]
+name = "basis-probe"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "Step a Hutton32b circuit in GHL a generation at a time: set cells at given generations, watch others"
+publish = false
+
+[dependencies]
+# GHL (https://github.com/FredericaBernkastel/GHL), cloned beside this repository as `hutton32-gpu`
+ghl = { path = "../../../hutton32-gpu/ghl", default-features = false }
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+debug = false

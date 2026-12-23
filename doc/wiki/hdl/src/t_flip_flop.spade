@@ -1,0 +1,13 @@
+use lib::cells::delay;
+
+/// T flip-flop: Q is the parity of the pulses on T, 8 generations later.
+/// Q is a level: 1 in every generation while on. T may be 1 in every generation.
+/// State: the gate cell, which makes the output cell a source of ones while it is there.
+/// Start: rest, off.
+pub entity t_flip_flop(tick: clock, t: bool) -> bool {
+    decl gate;
+    let write = inst delay::<4>(tick, t);
+    let q = inst delay::<3>(tick, gate);
+    reg(tick) gate initial(false) = gate ^^ write;
+    q
+}

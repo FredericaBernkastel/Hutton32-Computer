@@ -1,0 +1,30 @@
+use lib::cells::delay;
+
+/// Serial address decoder, one stage: removes d0, the first bit in time, from a word.
+/// The strobe comes with d0. With b = d0, STBb fires 37 generations later and the rest of the word,
+/// d1 first, leaves on Qb, 36 generations after D.
+/// State: `blocked`, the switch: 0 = Q0 open, 1 = Q1 open. d0 = 1 sets it for 17 generations.
+/// Starts at rest, Q0 open. Exact when two strobes are at least 7 generations apart.
+pub struct AddressDecoderOut { stb0: bool, q0: bool, stb1: bool, q1: bool }
+
+pub entity address_decoder(tick: clock, stb: bool, d: bool) -> AddressDecoderOut {
+    decl blocked;
+    let stb_and = inst delay::<3>(tick, stb);
+    let d_and = inst delay::<3>(tick, d);
+    let chosen = stb_and && d_and;
+    let destroyed = inst delay::<7>(tick, chosen);
+    reg(tick) ground initial(false) = destroyed;
+    let stb_at_cell = inst delay::<11>(tick, stb);
+    reg(tick) stb_in_cell initial(false) = stb_at_cell && !ground;
+    let stb0 = inst delay::<25>(tick, stb_in_cell && !destroyed);
+    let set_pulse = inst delay::<19>(tick, chosen);
+    let reset_pulse = inst delay::<17>(tick, set_pulse);
+    let toggle = inst delay::<5>(tick, set_pulse || reset_pulse);
+    let d_at_switch1 = inst delay::<27>(tick, d);
+    let d_at_switch0 = inst delay::<2>(tick, d_at_switch1);
+    let q0 = inst delay::<7>(tick, d_at_switch0 && !blocked);
+    let stb1 = inst delay::<34>(tick, chosen);
+    let q1 = inst delay::<9>(tick, d_at_switch1 && blocked);
+    reg(tick) blocked initial(false) = blocked ^^ toggle;
+    AddressDecoderOut { stb0, q0, stb1, q1 }
+}

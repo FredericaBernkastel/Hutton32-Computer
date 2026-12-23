@@ -1,0 +1,68 @@
+use lib::cells::delay;
+
+/// BCD converter: a byte at IN from t on is three digits at OUT from t + 1929 on; shift-and-add-3.
+/// Frames: start bit, two guard bits, data bits, LSB first; OUT: ones, tens, hundreds. The frame
+/// of byte and digits runs round a loop, eight times. A pass adds 3 to the digits that are 5 or more and sends the
+/// start bit back in 239 generations, the data bits in 240: that doubles their weights.
+/// Ones in the guard bits jam the counter of the passes for good. Frame period at least 1703.
+/// Start: loop empty, `passes` 0.
+pub struct BinBcdOut { frame: bool, fix: bool, out_: bool }
+
+pub entity bin_bcd(tick: clock, in_: bool) -> BinBcdOut {
+    decl back;
+    decl entry;
+    decl parted;
+    decl cut;
+    decl closed;
+    decl jammed;
+    decl passes;
+    decl leaving;
+    let frame = entry || back;
+    let mark_ones = inst delay::<99>(tick, parted);
+    let mark_tens = inst delay::<4>(tick, mark_ones);
+    let mark = mark_ones || mark_tens;
+    reg(tick) bits: uint<4> initial(0) = (bits << 1) | (if frame {1} else {0});
+    let big = mark && (bits.lsb() || (bits.as_bits()[1] && (bits.as_bits()[2] || bits.msb())));
+    let fix = inst delay::<24>(tick, big);
+    let swap = inst delay::<22>(tick, fix);
+    let swap_4 = inst delay::<4>(tick, swap);
+    let at_cut = inst delay::<51>(tick, frame);
+    let digit = at_cut && cut;
+    reg(tick) swap_1 initial(false) = swap;
+    let swap_2 = inst delay::<2>(tick, swap);
+    let three = swap_1 || swap_2;
+    let sum_0 = inst delay::<14>(tick, digit ^^ three);
+    let carry_0 = inst delay::<15>(tick, digit && three);
+    let sum_1 = inst delay::<14>(tick, sum_0 ^^ carry_0);
+    let carry_1 = inst delay::<15>(tick, sum_0 && carry_0);
+    let sum_2 = inst delay::<14>(tick, sum_1 ^^ carry_1);
+    let carry_2 = inst delay::<15>(tick, sum_1 && carry_1);
+    let fixed_digit = inst delay::<51>(tick, sum_2 ^^ carry_2);
+    let kept = inst delay::<93>(tick, at_cut && !cut);
+    let whole = inst delay::<10>(tick, kept || fixed_digit);
+    let first = whole && !closed;
+    let first_2 = inst delay::<2>(tick, first);
+    let first_27 = inst delay::<27>(tick, first);
+    let rest = whole && closed;
+    reg(tick) hist: uint<5> initial(0) = (hist << 1) | (if first {1} else {0});
+    let lone = hist.as_bits()[3] && !((((hist.msb() || first) || hist.lsb()) || hist.as_bits()[1]) || hist.as_bits()[2]);
+    let counted = lone && !jammed;
+    let last = counted && (passes == 7u3);
+    let last_43 = inst delay::<43>(tick, last);
+    let last_73 = inst delay::<73>(tick, last);
+    let bits_back = inst delay::<49>(tick, rest);
+    let first_back = inst delay::<48>(tick, first);
+    let d121 = inst delay::<36>(tick, (first_back || bits_back) && !leaving);
+    let d124 = inst delay::<45>(tick, bits_back && leaving);
+    let last_97 = inst delay::<97>(tick, last);
+    let out_ = d124 || last_97;
+    reg(tick) entry initial(false) = in_;
+    reg(tick) back initial(false) = d121;
+    reg(tick) parted initial(false) = first;
+    reg(tick) cut initial(false) = (cut ^^ swap) ^^ swap_4;
+    reg(tick) closed initial(false) = (closed || first_2) && !first_27;
+    reg(tick) jammed initial(false) = jammed || (first && (((hist.lsb() || hist.as_bits()[1]) || hist.as_bits()[2]) || hist.as_bits()[3]));
+    reg(tick) passes: uint<3> initial(0) = if counted {passes +. 1u3} else {passes};
+    reg(tick) leaving initial(false) = (leaving || last_43) && !last_73;
+    BinBcdOut { frame, fix, out_ }
+}

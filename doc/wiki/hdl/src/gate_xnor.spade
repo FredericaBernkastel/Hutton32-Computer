@@ -1,0 +1,9 @@
+use lib::cells::delay;
+
+/// XNOR: Y(t + 4) = NOT (A(t) XOR B(t)). One confluent cell between two facing inputs.
+pub entity gate_xnor(tick: clock, a: bool, b: bool) -> bool {
+    reg(tick) a_1 initial(false) = a;
+    reg(tick) b_1 initial(false) = b;
+    let y = inst delay::<3>(tick, !(a_1 ^^ b_1));
+    y
+}

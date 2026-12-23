@@ -1,0 +1,37 @@
+use lib::cells::delay;
+
+/// Sequence detector, tree.
+/// Y(t + 42) = 1 when D(t) .. D(t + 7) = 1 0 1 1 0 1 1 1.
+/// The bit at t arrives first. No state but the wires.
+/// Three detectors of two bits, each result used twice: 01 at bits 1 and 4, 10 at 0 and 3,
+/// 11 at 2 and 6. Starts at rest, wires empty.
+pub entity sequence_detector_tree(tick: clock, d: bool) -> bool {
+    let d_10 = inst delay::<10>(tick, d);
+    let not_a = !d_10;
+    let d_6 = inst delay::<6>(tick, d);
+    let not_b = !d_6;
+    let not_a_6 = inst delay::<6>(tick, not_a);
+    let d_15 = inst delay::<15>(tick, d);
+    let pair01 = not_a_6 && d_15;
+    let d_12 = inst delay::<12>(tick, d);
+    reg(tick) d_13 initial(false) = d_12;
+    let not_b_6 = inst delay::<6>(tick, not_b);
+    let pair10 = d_13 && not_b_6;
+    let pair11 = d_13 && d_12;
+    let pair01_8 = inst delay::<8>(tick, pair01);
+    let pair01_11 = inst delay::<11>(tick, pair01);
+    let twice01 = pair01_8 && pair01_11;
+    let pair10_9 = inst delay::<9>(tick, pair10);
+    let pair10_12 = inst delay::<12>(tick, pair10);
+    let twice10 = pair10_9 && pair10_12;
+    let pair11_11 = inst delay::<11>(tick, pair11);
+    let pair11_15 = inst delay::<15>(tick, pair11);
+    let twice11 = pair11_11 && pair11_15;
+    let twice01_4 = inst delay::<4>(tick, twice01);
+    let twice10_7 = inst delay::<7>(tick, twice10);
+    let upper = twice01_4 && twice10_7;
+    let upper_7 = inst delay::<7>(tick, upper);
+    let twice11_9 = inst delay::<9>(tick, twice11);
+    let y = inst delay::<3>(tick, upper_7 && twice11_9);
+    y
+}

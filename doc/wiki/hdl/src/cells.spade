@@ -1,0 +1,11 @@
+//! What every model of the component basis is made of.
+//!
+//! One clock is one generation of the automaton: `tick`. An input is true in the generation in
+//! which its port's cell is excited, and so is an output. A wire of n cells is n registers.
+
+/// `x`, N generations later: a wire of N cells, or any path that takes N generations.
+/// The line is empty at the start.
+pub entity delay<#uint N>(tick: clock, x: bool) -> bool {
+    reg(tick) line: uint<N> initial(0) = (line << 1) | (if x {1} else {0});
+    line.msb()
+}

@@ -1,0 +1,13 @@
+use lib::cells::delay;
+
+/// Y(t + 7) = IN(t) for the first pulse only; every later one is stopped.
+/// `gate`: the wire cell (187, 20) is there. The signal's own copy destroys it, for good.
+/// Starts with the gate there and the wires empty.
+pub entity single_pulse_gate(tick: clock, in_: bool) -> bool {
+    decl gate;
+    let arriving = inst delay::<6>(tick, in_);
+    let passing = arriving && gate;
+    reg(tick) y initial(false) = passing;
+    reg(tick) gate initial(true) = gate && !arriving;
+    y
+}
