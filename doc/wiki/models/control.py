@@ -181,7 +181,7 @@ DEMO = "the sheet's demonstration"
 
 MODELS = {
     "demux-1-2": Spec(demux2),
-    "demux-1-4": Spec(demux4),
+    "demux-1-4": Spec(demux4, written=True),
     "and-tap": Spec(and_tap, skip={"open output": "the last cell builds new cells into the ground: construction, which changes the circuit"}),
     "t-flip-flop": Spec(t_flip_flop, given={DEMO: {"T": [1, 2]}}),
     "t-flip-flop-reset": Spec(t_flip_flop_reset, given={DEMO: {"T": [1], "R": [2]}},

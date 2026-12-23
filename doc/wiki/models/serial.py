@@ -159,11 +159,11 @@ MODELS = {
         skip={"strobes 3 apart damage the circuit": "two strobes less than 7 generations apart build a wrong cell: a damaged circuit, outside the model's stated range"}),
     "address-decoder-final": Spec(final_stage, given={OWN: {"STB": [1], "D": [1]}}),
     "serial-comparator": Spec(serial_comparator, given={OWN: {
-        "STB_IN": [0, 8], "A": [0, 2, 3, 5, 6, 8, 10, 11, 13, 14, 15], "B": [0, 2, 3, 5, 6, 7, 8, 10, 11, 13, 14, 15]}}),
+        "STB_IN": [0, 8], "A": [0, 2, 3, 5, 6, 8, 10, 11, 13, 14, 15], "B": [0, 2, 3, 5, 6, 7, 8, 10, 11, 13, 14, 15]}}, written=True),
     "sequence-detector-linear": Spec(
         linear_detector, given={OWN: {"D": [2, 4, 5, 7, 8, 9]}},
-        variant={"another sequence": {"sequence": "11110111"}}),
-    "sequence-detector-tree": Spec(tree_detector, given={OWN: {"D": [1, 3, 4, 6, 7, 8]}}),
-    "sequence-detector-pairs": Spec(pair_detectors),
-    "interval-counter": Spec(interval_counter, given={OWN: {"START": [1], "STOP": [32]}}),
+        variant={"another sequence": {"sequence": "11110111"}}, written=True),
+    "sequence-detector-tree": Spec(tree_detector, given={OWN: {"D": [1, 3, 4, 6, 7, 8]}}, written=True),
+    "sequence-detector-pairs": Spec(pair_detectors, written=True),
+    "interval-counter": Spec(interval_counter, given={OWN: {"START": [1], "STOP": [32]}}, written=True),
 }

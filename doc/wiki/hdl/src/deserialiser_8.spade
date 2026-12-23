@@ -1,68 +1,58 @@
 use lib::cells::delay;
+use lib::cells::delay_ones;
+use lib::cells::toggle;
 
-/// Deserialiser, 8 bits: a frame 1 0 0 d0 .. d7 on IN from t gives STB and D0 .. D7 at t + 91.
-/// State: gate, the cell that lets a start bit through; the bit burns it, and the same bit
-/// toggles it 8 generations later, which writes it anew. stop, the cell that keeps the start
-/// bit out of the data, there for one generation. The pulse seen then runs along the data,
-/// one generation a stage slower, and finds bit k at stage k.
-/// Start state: the sheet's own, idle, the inverters running (inverted full of ones).
-pub struct Deserialiser8Out {
-    stb: bool,
-    d0: bool,
-    d1: bool,
-    d2: bool,
-    d3: bool,
-    d4: bool,
-    d5: bool,
-    d6: bool,
-    d7: bool,
+pub struct Received { start: bool, data: bool }
+
+/// The front end of a receiver of frames: finds the start bit and takes it out of the data.
+///
+/// `gate` is a cell that lets a start bit through. The bit burns it, so that no data bit is taken
+/// for a start bit, and writes it anew 8 generations later. `stop` is a cell that stands for the
+/// one generation in which the start bit would pass into the data.
+pub entity receiver(tick: clock, line: bool) -> Received {
+    decl gate;
+    let copy = inst delay::<3>(tick, line);
+    let idle = inst delay_ones::<4>(tick, !copy);
+    reg(tick) start initial(false) = !idle && gate;
+    reg(tick) burn initial(false) = start;
+    let rebuild = inst delay::<9>(tick, start);
+    reg(tick) gate initial(true) = if rebuild { !gate } else { gate && !burn };
+    let stop = inst toggle(tick, inst delay::<8>(tick, start) || rebuild);
+    reg(tick) data initial(false) = inst delay::<14>(tick, copy) && !stop;
+    Received { start, data }
 }
 
+/// N taps along the data. A pulse runs beside the bits, a generation a tap slower, so at each tap
+/// it meets the next bit. The ways from the taps differ so that all bits leave together.
+entity taps<#uint N>(tick: clock, bits: bool, pulse: bool) -> [bool; N] {
+    let found = [inst delay::<{6 * N}>(tick, bits && pulse)];
+    gen if N == 1 {
+        found
+    } else {
+        found `concat_arrays` inst taps::<{N - 1}>(
+            tick,
+            inst delay::<5>(tick, bits),
+            inst delay::<6>(tick, pulse),
+        )
+    }
+}
+
+pub struct Deserialiser8Out {
+    stb: bool,
+    d0: bool, d1: bool, d2: bool, d3: bool, d4: bool, d5: bool, d6: bool, d7: bool,
+}
+
+/// Deserialiser, 8 bits: a frame 1 0 0 d0 .. d7 on IN from t gives STB and D0 .. D7 at t + 91.
+/// Start: the sheet's own state, idle, the inverting cells excited.
 pub entity deserialiser_8(tick: clock, in_: bool) -> Deserialiser8Out {
-    decl gate;
-    decl stop;
-    let copy = inst delay::<3>(tick, in_);
-    reg(tick) inverted: uint<4> initial(0b1111) = (inverted << 1) | (if !copy {1} else {0});
-    reg(tick) seen initial(false) = !inverted.msb() && gate;
-    reg(tick) burn initial(false) = seen;
-    let rebuild = inst delay::<9>(tick, seen);
-    let stop_write = inst delay::<8>(tick, seen);
-    let copy_14 = inst delay::<14>(tick, copy);
-    reg(tick) data initial(false) = copy_14 && !stop;
-    let bits_0 = inst delay::<22>(tick, data);
-    let pulse_0 = inst delay::<35>(tick, seen);
-    let stb = inst delay::<83>(tick, seen);
-    let found_0 = bits_0 && pulse_0;
-    let d0 = inst delay::<48>(tick, found_0);
-    let bits_1 = inst delay::<5>(tick, bits_0);
-    let pulse_1 = inst delay::<6>(tick, pulse_0);
-    let found_1 = bits_1 && pulse_1;
-    let d1 = inst delay::<42>(tick, found_1);
-    let bits_2 = inst delay::<5>(tick, bits_1);
-    let pulse_2 = inst delay::<6>(tick, pulse_1);
-    let found_2 = bits_2 && pulse_2;
-    let d2 = inst delay::<36>(tick, found_2);
-    let bits_3 = inst delay::<5>(tick, bits_2);
-    let pulse_3 = inst delay::<6>(tick, pulse_2);
-    let found_3 = bits_3 && pulse_3;
-    let d3 = inst delay::<30>(tick, found_3);
-    let bits_4 = inst delay::<5>(tick, bits_3);
-    let pulse_4 = inst delay::<6>(tick, pulse_3);
-    let found_4 = bits_4 && pulse_4;
-    let d4 = inst delay::<24>(tick, found_4);
-    let bits_5 = inst delay::<5>(tick, bits_4);
-    let pulse_5 = inst delay::<6>(tick, pulse_4);
-    let found_5 = bits_5 && pulse_5;
-    let d5 = inst delay::<18>(tick, found_5);
-    let bits_6 = inst delay::<5>(tick, bits_5);
-    let pulse_6 = inst delay::<6>(tick, pulse_5);
-    let found_6 = bits_6 && pulse_6;
-    let d6 = inst delay::<12>(tick, found_6);
-    let bits_7 = inst delay::<5>(tick, bits_6);
-    let pulse_7 = inst delay::<6>(tick, pulse_6);
-    let found_7 = bits_7 && pulse_7;
-    let d7 = inst delay::<6>(tick, found_7);
-    reg(tick) gate initial(true) = if rebuild {!gate} else {gate && !burn};
-    reg(tick) stop initial(false) = stop ^^ (stop_write || rebuild);
-    Deserialiser8Out { stb, d0, d1, d2, d3, d4, d5, d6, d7 }
+    let frame = inst receiver(tick, in_);
+    let d = inst taps::<8>(
+        tick,
+        inst delay::<22>(tick, frame.data),
+        inst delay::<35>(tick, frame.start),
+    );
+    Deserialiser8Out {
+        stb: inst delay::<83>(tick, frame.start),
+        d0: d[0], d1: d[1], d2: d[2], d3: d[3], d4: d[4], d5: d[5], d6: d[6], d7: d[7],
+    }
 }

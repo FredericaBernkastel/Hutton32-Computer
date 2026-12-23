@@ -1,11 +1,27 @@
-//! What every model of the component basis is made of.
+//! The parts the models share.
 //!
 //! One clock is one generation of the automaton: `tick`. An input is true in the generation in
 //! which its port's cell is excited, and so is an output. A wire of n cells is n registers.
 
 /// `x`, N generations later: a wire of N cells, or any path that takes N generations.
-/// The line is empty at the start.
+/// Empty at the start.
 pub entity delay<#uint N>(tick: clock, x: bool) -> bool {
     reg(tick) line: uint<N> initial(0) = (line << 1) | (if x {1} else {0});
     line.msb()
+}
+
+/// As `delay`, but full of ones at the start: what an inverting cell sends while its input rests.
+pub entity delay_ones<#uint N>(tick: clock, x: bool) -> bool {
+    !inst delay::<N>(tick, !x)
+}
+
+/// A cell that a pulse writes where it is absent and erases where it stands. Absent at the start.
+pub entity toggle(tick: clock, pulse: bool) -> bool {
+    reg(tick) stands initial(false) = stands ^^ pulse;
+    stands
+}
+
+/// A wire that is split and meets itself again in an AND, over ways of A and B generations.
+pub entity both<#uint A, #uint B>(tick: clock, x: bool) -> bool {
+    inst delay::<A>(tick, x) && inst delay::<B>(tick, x)
 }

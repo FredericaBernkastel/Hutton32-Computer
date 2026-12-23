@@ -1,66 +1,51 @@
 use lib::cells::delay;
+use lib::cells::toggle;
 
-/// Time-interval counter: with START at a and STOP at b, STB(b + 78) = 1 and Q(b + 78 + i) = bit i of
-/// (b - a) mod 32, i = 0..4, LSB first. Next START at b + 13 or later.
-/// State: `gate`, 1 for b - a + 1 generations, and five toggles `odd`, each halving the burst of
-/// ones it gets; the read-out finds bit k = NOT odd k, then clears the toggle.
-/// Starts at rest, gate and toggles 0. Exact for every input, also outside the valid range.
+/// What runs from one halver to the next.
+struct Count {
+    // The ones still to be counted, in consecutive generations.
+    burst: bool,
+    // The read-out pulse, behind the burst.
+    probe: bool,
+    // The bits found so far, LSB first.
+    found: bool,
+}
+
+/// Halves the burst: every second one goes on. What `odd` holds behind the burst is a bit of the
+/// count, inverted; the probe finds it, and then clears it.
+entity halver(tick: clock, x: Count) -> Count {
+    decl odd;
+    reg(tick) odd_before initial(false) = odd;
+    reg(tick) probed initial(false) = x.probe;
+    let clear = inst delay::<9>(tick, probed && odd);
+    reg(tick) odd initial(false) = odd ^^ (x.burst || clear);
+    Count {
+        burst: inst delay::<12>(tick, x.burst && !odd),
+        probe: inst delay::<12>(tick, x.probe),
+        found: inst delay::<11>(tick, x.found) || (x.probe && !odd_before),
+    }
+}
+
+/// N halvers in a row: a ripple counter of N bits.
+entity halvers<#uint N>(tick: clock, x: Count) -> Count {
+    let y = inst halver(tick, x);
+    gen if N == 1 { y } else { inst halvers::<{N - 1}>(tick, y) }
+}
+
 pub struct IntervalCounterOut { stb: bool, q: bool }
 
+/// Time-interval counter: with START at a and STOP at b, STB(b + 78) = 1 and Q(b + 78 + i) is
+/// bit i of (b - a) mod 32, i = 0..4, LSB first. Next START at b + 13 or later.
+///
+/// START opens a gate and STOP closes it; while it is open, b - a + 1 generations, it sends ones,
+/// and five halvers count them. Start: at rest, gate shut and halvers clear.
+/// Exact for every input, also outside the valid range.
 pub entity interval_counter(tick: clock, start: bool, stop: bool) -> IntervalCounterOut {
-    decl gate;
-    decl odd0;
-    decl odd1;
-    decl odd2;
-    decl odd3;
-    decl odd4;
-    let start_3 = inst delay::<3>(tick, start);
-    let stop_4 = inst delay::<4>(tick, stop);
-    let burst0 = inst delay::<12>(tick, gate);
-    let probe0 = inst delay::<18>(tick, stop);
-    reg(tick) odd0_before initial(false) = odd0;
-    let bit0 = probe0 && !odd0_before;
-    reg(tick) probe0_after initial(false) = probe0;
-    let clear0 = inst delay::<9>(tick, probe0_after && odd0);
-    let burst1 = inst delay::<12>(tick, burst0 && !odd0);
-    let probe1 = inst delay::<12>(tick, probe0);
-    reg(tick) odd1_before initial(false) = odd1;
-    let bit1 = probe1 && !odd1_before;
-    reg(tick) probe1_after initial(false) = probe1;
-    let clear1 = inst delay::<9>(tick, probe1_after && odd1);
-    let bit0_11 = inst delay::<11>(tick, bit0);
-    let sent1 = bit0_11 || bit1;
-    let burst2 = inst delay::<12>(tick, burst1 && !odd1);
-    let probe2 = inst delay::<12>(tick, probe1);
-    reg(tick) odd2_before initial(false) = odd2;
-    let bit2 = probe2 && !odd2_before;
-    reg(tick) probe2_after initial(false) = probe2;
-    let clear2 = inst delay::<9>(tick, probe2_after && odd2);
-    let sent1_11 = inst delay::<11>(tick, sent1);
-    let sent2 = sent1_11 || bit2;
-    let burst3 = inst delay::<12>(tick, burst2 && !odd2);
-    let probe3 = inst delay::<12>(tick, probe2);
-    reg(tick) odd3_before initial(false) = odd3;
-    let bit3 = probe3 && !odd3_before;
-    reg(tick) probe3_after initial(false) = probe3;
-    let clear3 = inst delay::<9>(tick, probe3_after && odd3);
-    let sent2_11 = inst delay::<11>(tick, sent2);
-    let sent3 = sent2_11 || bit3;
-    let burst4 = inst delay::<12>(tick, burst3 && !odd3);
-    let probe4 = inst delay::<12>(tick, probe3);
-    reg(tick) odd4_before initial(false) = odd4;
-    let bit4 = probe4 && !odd4_before;
-    reg(tick) probe4_after initial(false) = probe4;
-    let clear4 = inst delay::<9>(tick, probe4_after && odd4);
-    let sent3_11 = inst delay::<11>(tick, sent3);
-    let sent4 = sent3_11 || bit4;
-    let stb = inst delay::<12>(tick, probe4);
-    let q = inst delay::<16>(tick, sent4);
-    reg(tick) gate initial(false) = gate ^^ (start_3 || stop_4);
-    reg(tick) odd0 initial(false) = odd0 ^^ (burst0 || clear0);
-    reg(tick) odd1 initial(false) = odd1 ^^ (burst1 || clear1);
-    reg(tick) odd2 initial(false) = odd2 ^^ (burst2 || clear2);
-    reg(tick) odd3 initial(false) = odd3 ^^ (burst3 || clear3);
-    reg(tick) odd4 initial(false) = odd4 ^^ (burst4 || clear4);
-    IntervalCounterOut { stb, q }
+    let gate = inst toggle(tick, inst delay::<3>(tick, start) || inst delay::<4>(tick, stop));
+    let end = inst halvers::<5>(tick, Count {
+        burst: inst delay::<12>(tick, gate),
+        probe: inst delay::<18>(tick, stop),
+        found: false,
+    });
+    IntervalCounterOut { stb: end.probe, q: inst delay::<16>(tick, end.found) }
 }

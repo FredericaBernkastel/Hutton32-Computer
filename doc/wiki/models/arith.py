@@ -139,11 +139,11 @@ Start: loop empty, `passes` 0.""")
 
 
 MODELS = {
-    "programmable-delay": Spec(programmable_delay, given={"the sheet's demonstration": {"D": list(range(2, 10)), "N": [2, 3], "LOAD": [2]}}),
+    "programmable-delay": Spec(programmable_delay, given={"the sheet's demonstration": {"D": list(range(2, 10)), "N": [2, 3], "LOAD": [2]}}, written=True),
     "adder-8bit": Spec(adder_8bit, given={"the sheet's demonstration": {"A": list(range(1, 8)), "B": [2]}},
                        variant={"start from rest": {"rest": True}},
-                       skip={"first stage": "states two inner cells, (323, 330) and (323, 332), which are no ports"}),
+                       skip={"first stage": "states two inner cells, (323, 330) and (323, 332), which are no ports"}, written=True),
     "bin-bcd": Spec(bin_bcd, given={"the sheet's demonstration": {"IN": list(range(2, 10))}},
                     variant={"the sheet's demonstration": {"as_drawn": True}},
-                    skip={"full quiescence": "another start state: spurious signals circulate in the loop, which the model's registers do not describe"}),
+                    skip={"full quiescence": "another start state: spurious signals circulate in the loop, which the model's registers do not describe"}, written=True),
 }

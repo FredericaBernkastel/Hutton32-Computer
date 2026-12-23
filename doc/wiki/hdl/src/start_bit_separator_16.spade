@@ -1,4 +1,5 @@
 use lib::cells::delay;
+use lib::cells::delay_ones;
 
 /// Start-bit separator: takes frames with 16 data bits apart into strobe and data.
 /// A frame, in time order: the start bit 1, two guard bits 0, 16 data bits, d0 first.
@@ -13,8 +14,8 @@ pub entity start_bit_separator_16(tick: clock, in_: bool) -> StartBitSeparator16
     decl gate;
     decl bolt;
     let in_3 = inst delay::<3>(tick, in_);
-    reg(tick) idle: uint<4> initial(0b1111) = (idle << 1) | (if !in_3 {1} else {0});
-    let detect = !idle.msb() && gate;
+    let idle = inst delay_ones::<4>(tick, !in_3);
+    let detect = !idle && gate;
     let close = inst delay::<2>(tick, detect);
     let reopen = inst delay::<18>(tick, detect);
     let write_bolt = inst delay::<10>(tick, detect);

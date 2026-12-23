@@ -1,21 +1,18 @@
 use lib::cells::delay;
 
+/// A column of the array, a bit of each word: joins the data line where a one is stored.
+entity column(tick: clock, lines: [bool; 2], stored: [bool; 2]) -> bool {
+    (inst delay::<4>(tick, lines[0]) && stored[0]) || (inst delay::<4>(tick, lines[1]) && stored[1])
+}
+
 /// Serial ROM: a pulse on W0 or W1 at t gives bit k of its word at Q(t + 7 + k), k = 0..1.
-/// Stored: word_0 = 11, word_1 = 11 (binary, bit 0 is next to the feed and comes first).
-/// The word line takes 3 generations a bit, the data line 2: the bits join it one generation apart.
-/// No state but the wires. Start state: rest.
+/// Stored, as on the sheet: d0 d1 = 1 1 in both words.
+///
+/// The word lines take 3 generations a column, the data line 2: each bit joins it one generation
+/// after the bit before. No state but the wires. Start: at rest.
 pub entity rom_serial(tick: clock, w0: bool, w1: bool) -> bool {
-    let word_0 = 3u2;
-    let word_1 = 3u2;
-    let w0_4 = inst delay::<4>(tick, w0);
-    let w1_4 = inst delay::<4>(tick, w1);
-    let data_0 = (w0_4 && word_0.lsb()) || (w1_4 && word_1.lsb());
-    let line_0_1 = inst delay::<3>(tick, w0);
-    let line_1_1 = inst delay::<3>(tick, w1);
-    let line_0_1_4 = inst delay::<4>(tick, line_0_1);
-    let line_1_1_4 = inst delay::<4>(tick, line_1_1);
-    let data_0_2 = inst delay::<2>(tick, data_0);
-    let data_1 = data_0_2 || ((line_0_1_4 && word_0.msb()) || (line_1_1_4 && word_1.msb()));
-    reg(tick) q initial(false) = data_1;
-    q
+    let bit_0 = inst column(tick, [w0, w1], [true, true]);
+    let onward = [inst delay::<3>(tick, w0), inst delay::<3>(tick, w1)];
+    let bit_1 = inst column(tick, onward, [true, true]);
+    inst delay::<1>(tick, inst delay::<2>(tick, bit_0) || bit_1)
 }

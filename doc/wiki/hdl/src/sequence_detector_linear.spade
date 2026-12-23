@@ -1,28 +1,35 @@
 use lib::cells::delay;
 
+/// What runs along the taps: the stream, its inverse, and whether all bits so far were right.
+struct Rails { ones: bool, zeros: bool, right: bool }
+
+/// The rail a tap reads: the stream for a one, its inverse for a zero.
+fn rail<#uint BIT>(x: Rails) -> bool {
+    gen if BIT == 1 { x.ones } else { x.zeros }
+}
+
+/// The taps for the bits of WORD, the lowest first. `right` takes a generation longer to the next
+/// tap than the rails do, and so meets the next bit.
+entity taps<#uint WORD>(tick: clock, x: Rails) -> bool {
+    let right = x.right && rail::<{WORD % 2}>(x);
+    gen if WORD == 1 {
+        right
+    } else {
+        inst taps::<{WORD / 2}>(tick, Rails {
+            ones: inst delay::<5>(tick, x.ones),
+            zeros: inst delay::<5>(tick, x.zeros),
+            right: inst delay::<6>(tick, right),
+        })
+    }
+}
+
 /// Sequence detector, linear: Y(t + 55) = 1 when D(t) .. D(t + 7) = 1 0 1 1 0 1 1 1.
-/// The bit at t arrives first. State: only the wires, a rail with the stream, one with its inverse.
-/// The rails take 5 generations a tap, the chain of ANDs 6: each tap meets the next bit.
-/// Starts at rest, both rails empty.
+/// The bit at t arrives first. Start: at rest, both rails empty.
 pub entity sequence_detector_linear(tick: clock, d: bool) -> bool {
-    reg(tick) upper_rail: uint<45> initial(0) = (upper_rail << 1) | (if d {1} else {0});
-    let d_at_not = inst delay::<3>(tick, d);
-    reg(tick) lower_rail: uint<42> initial(0) = (lower_rail << 1) | (if !d_at_not {1} else {0});
-    let match1 = upper_rail.as_bits()[9];
-    let match1_6 = inst delay::<6>(tick, match1);
-    let match2 = match1_6 && lower_rail.as_bits()[11];
-    let match2_6 = inst delay::<6>(tick, match2);
-    let match3 = match2_6 && upper_rail.as_bits()[19];
-    let match3_6 = inst delay::<6>(tick, match3);
-    let match4 = match3_6 && upper_rail.as_bits()[24];
-    let match4_6 = inst delay::<6>(tick, match4);
-    let match5 = match4_6 && lower_rail.as_bits()[26];
-    let match5_6 = inst delay::<6>(tick, match5);
-    let match6 = match5_6 && upper_rail.as_bits()[34];
-    let match6_6 = inst delay::<6>(tick, match6);
-    let match7 = match6_6 && upper_rail.as_bits()[39];
-    let match7_6 = inst delay::<6>(tick, match7);
-    let match8 = match7_6 && upper_rail.msb();
-    let y = inst delay::<3>(tick, match8);
-    y
+    let end = inst taps::<0b1110_1101>(tick, Rails {
+        ones: inst delay::<10>(tick, d),
+        zeros: inst delay::<7>(tick, !inst delay::<3>(tick, d)),
+        right: true,
+    });
+    inst delay::<3>(tick, end)
 }

@@ -1,39 +1,34 @@
 use lib::cells::delay;
 
-/// OUT(t + 13324) = IN(t), for single pulses at least 13316 generations apart.
-/// A pulse circles in a ring of 110 generations. Two counters of 11 in series count its turns;
-/// each fills a break of ten cells, a cell a pulse, and lets the 11th pulse through.
-/// The output opens the ring; the pulse left in it closes the ring again and is used up.
-/// `built_1`, `built_2`: cells built in the two breaks. `open`: the ring's cell (77, 54) is gone.
-/// Not modelled: a pulse 13305 to 13315 generations after the last can break the ring for good.
-/// Starts at rest: ring empty, breaks empty, ring closed.
+/// Lets every 11th pulse through. A break of ten cells in a wire: a pulse that comes to its end
+/// builds one more cell, and the one that finds all ten goes through and leaves them broken again.
+entity every_11th(tick: clock, pulse: bool) -> bool {
+    reg(tick) built: uint<4> initial(0) =
+        if pulse { if built == 10 { 0 } else { built +. 1 } } else { built };
+    pulse && built == 10
+}
+
 pub struct Delay13289Out { out_: bool, ring: bool, carry: bool, stop: bool }
 
+/// OUT(t + 13324) = IN(t), for single pulses at least 13316 generations apart.
+///
+/// A pulse circles in a ring of 110 generations, and two counters of 11 in series count its
+/// rounds. The output opens the ring; the pulse left in it closes the ring again and is used up.
+/// Not modelled: a pulse 13305 to 13315 generations after the last can break the ring for good.
+/// Start: at rest, ring empty and closed, counters 0.
 pub entity delay_13289(tick: clock, in_: bool) -> Delay13289Out {
-    decl returning;
+    decl round;
+    let entering = in_ || inst delay::<54>(tick, round);
+
+    // the joint of the ring: a pulse that finds it open builds its cell again, for 4 generations
     decl open;
-    decl built_1;
-    decl built_2;
-    let entering = in_ || returning;
     let at_joint = inst delay::<52>(tick, entering);
-    let rebuild = at_joint && open;
-    reg(tick) rebuilding: uint<5> initial(0) = (rebuilding << 1) | (if rebuild {1} else {0});
-    let passes_joint = (at_joint && !open) && (rebuilding == 0u5);
-    let turn = inst delay::<4>(tick, passes_joint);
-    let turn_53 = inst delay::<53>(tick, turn);
-    let full_1 = built_1 == 10u4;
-    let through_1 = turn && full_1;
-    let carry = inst delay::<18>(tick, through_1);
-    let full_2 = built_2 == 10u4;
-    let through_2 = carry && full_2;
-    let out_pulse = inst delay::<50>(tick, through_2);
-    let stop_pulse = inst delay::<30>(tick, out_pulse);
-    let out_ = out_pulse;
-    let ring = turn;
-    let stop = stop_pulse;
-    reg(tick) returning initial(false) = turn_53;
-    reg(tick) open initial(false) = stop_pulse || (open && !rebuilding.as_bits()[3]);
-    reg(tick) built_1: uint<4> initial(0) = if turn {if full_1 {0u4} else {built_1 +. 1u4}} else {built_1};
-    reg(tick) built_2: uint<4> initial(0) = if carry {if full_2 {0u4} else {built_2 +. 1u4}} else {built_2};
-    Delay13289Out { out_, ring, carry, stop }
+    reg(tick) building: uint<5> initial(0) = (building << 1) | (if at_joint && open {1} else {0});
+    let round = inst delay::<4>(tick, at_joint && !open && building == 0);
+
+    let carry = inst delay::<18>(tick, inst every_11th(tick, round));
+    let out_ = inst delay::<50>(tick, inst every_11th(tick, carry));
+    let stop = inst delay::<30>(tick, out_);
+    reg(tick) open initial(false) = stop || (open && !building.as_bits()[3]);
+    Delay13289Out { out_, ring: round, carry, stop }
 }

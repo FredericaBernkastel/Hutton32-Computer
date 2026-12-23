@@ -53,7 +53,7 @@ Start: dark, no signal in the wires, the ring full.""")
 def latch_clear(full=True):
     m = Model("seg_latch_clear", """Segment latch: T toggles it, RST clears it; T wins when both reach the gate together.
 State: `gate`, the cell beside the valve (1: it stands, 0: ground), and the source ring, five
-signals that go round in 5 generations (`source`, `ring`); a pulse on T refills one that is lost.
+signals that go round in 5 generations (`source`, `ring`); a pulse on T refills a lost one.
 `valve` is the confluent cell that lets the source ring's ones cross while the gate stands.
 OUT is the first cell of the segment's feed; GATE is 1 while the gate stands.
 Start: dark, no signal in the wires, the ring full.""")
@@ -107,10 +107,10 @@ MODELS = {
     "seg-latch-clear": Spec(latch_clear, variant={
         "source ring emptied, T once": EMPTY, "source ring emptied, T five times": EMPTY,
         "source ring emptied, random pulses": EMPTY}),
-    "seven-segment-a": Spec(digit_a, given=drawn("GFEDCA")),
+    "seven-segment-a": Spec(digit_a, given=drawn("GFEDCA"), written=True),
     "seven-segment-b": Spec(compact("seven_segment_b", "Seven-segment digit, compact, with equal paths."), given=drawn("GFEDCBA", "RST"),
-                            variant={"source rings emptied, five pulses": EMPTY}),
+                            variant={"source rings emptied, five pulses": EMPTY}, written=True),
     "seven-segment-c": Spec(compact("seven_segment_c", "Seven-segment digit, compact and filled: the same circuit as seven_segment_b."),
                             given=drawn("GFEDCBA", "RST"),
-                            variant={"source rings emptied, five pulses": EMPTY}),
+                            variant={"source rings emptied, five pulses": EMPTY}, written=True),
 }

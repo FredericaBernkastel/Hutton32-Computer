@@ -1,4 +1,5 @@
 use lib::cells::delay;
+use lib::cells::delay_ones;
 
 /// Y(t + 27) = A(t), for any stream; X'(t + 2) = X(t), a wire that crosses the line.
 /// `place`: the cell (258, 65) is there. Each one of the stream builds or destroys it.
@@ -12,8 +13,8 @@ pub entity line_converter(tick: clock, a: bool, x: bool) -> LineConverterOut {
     let sensed = inst delay::<7>(tick, place);
     reg(tick) sensed_before initial(false) = sensed;
     let unchanged = !(sensed ^^ sensed_before);
-    reg(tick) unchanged_path: uint<6> initial(0b111111) = (unchanged_path << 1) | (if unchanged {1} else {0});
-    let changed = !unchanged_path.msb();
+    let unchanged_path = inst delay_ones::<6>(tick, unchanged);
+    let changed = !unchanged_path;
     let y = inst delay::<3>(tick, changed);
     let line = line_end;
     let x_out = inst delay::<2>(tick, x);

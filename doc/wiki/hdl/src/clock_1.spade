@@ -1,13 +1,14 @@
 use lib::cells::delay;
+use lib::cells::delay_ones;
 
 /// Y is 1 every generation: a ring of 5 generations with 5 pulses in it.
 /// Y(t) = Y(t - 5) OR START(t - 4). START is an optional input, not wired on the sheet.
 /// `head` is the ring's place at Y, `ring` the places behind it. Starts as drawn, running.
 pub entity clock_1(tick: clock, start: bool) -> bool {
     decl head;
-    reg(tick) ring: uint<4> initial(0b1111) = (ring << 1) | (if head {1} else {0});
+    let ring = inst delay_ones::<4>(tick, head);
     let joining = inst delay::<3>(tick, start);
     let y = head;
-    reg(tick) head initial(true) = ring.msb() || joining;
+    reg(tick) head initial(true) = ring || joining;
     y
 }

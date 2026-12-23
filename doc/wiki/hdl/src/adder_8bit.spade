@@ -1,72 +1,46 @@
 use lib::cells::delay;
+use lib::cells::delay_ones;
 
-/// Serial adder: S(t + 157) = bit of A + B; A, B and S are LSB first, a bit a generation.
-/// Eight half adders in a row. The carry of a stage leaves it one generation, that is one bit,
-/// after the sum, and is added by the next stage: a carry can travel eight bits, no further.
-/// CO is the carry left over behind the last stage.
-/// Start: the inverting cells excited (`agree` all ones), as on the sheet; no signal in the wires.
+/// What a half adder hands to the next one. The carry comes one generation, that is one bit,
+/// after the sum it belongs to, and so meets the next higher bit.
+struct Partial { sum: bool, carry: bool }
+
+/// Adds the carries that the half adder before left over to its sum.
+entity half_adder(tick: clock, x: Partial) -> Partial {
+    let a = inst delay::<3>(tick, x.sum);
+    let b = inst delay::<3>(tick, x.carry);
+    // an XNOR cell, then an inverting cell; on the sheet the line between them is full of ones
+    let agree = inst delay_ones::<3>(tick, !(a ^^ b));
+    Partial {
+        sum: inst delay::<7>(tick, !agree),
+        carry: inst delay::<12>(tick, a && b),
+    }
+}
+
+/// N half adders in a row, with one more cell of wire in the way of each sum between them.
+entity row<#uint N>(tick: clock, x: Partial) -> Partial {
+    let y = inst half_adder(tick, x);
+    gen if N == 1 {
+        y
+    } else {
+        inst row::<{N - 1}>(tick, Partial { sum: inst delay::<1>(tick, y.sum), carry: y.carry })
+    }
+}
+
 pub struct Adder8bitOut { s: bool, co: bool }
 
+/// Serial adder: S(t + 157) = bit of A + B; A, B and S are LSB first, a bit a generation.
+///
+/// Eight half adders in two rows of four. Each lets a carry travel one bit further, so a carry
+/// can travel eight bits and no more; CO is what is left over behind the last one.
+/// Start: as on the sheet, the inverting cells excited and no signal in the wires.
 pub entity adder_8bit(tick: clock, a: bool, b: bool) -> Adder8bitOut {
-    let a_0 = inst delay::<3>(tick, a);
-    let b_0 = inst delay::<3>(tick, b);
-    reg(tick) agree_0: uint<3> initial(0b111) = (agree_0 << 1) | (if !(a_0 ^^ b_0) {1} else {0});
-    let sum_0 = inst delay::<8>(tick, !agree_0.msb());
-    let a_0_9 = inst delay::<9>(tick, a_0);
-    let b_0_9 = inst delay::<9>(tick, b_0);
-    let carry_0 = inst delay::<3>(tick, a_0_9 && b_0_9);
-    let a_1 = inst delay::<3>(tick, sum_0);
-    let b_1 = inst delay::<3>(tick, carry_0);
-    reg(tick) agree_1: uint<3> initial(0b111) = (agree_1 << 1) | (if !(a_1 ^^ b_1) {1} else {0});
-    let sum_1 = inst delay::<8>(tick, !agree_1.msb());
-    let a_1_9 = inst delay::<9>(tick, a_1);
-    let b_1_9 = inst delay::<9>(tick, b_1);
-    let carry_1 = inst delay::<3>(tick, a_1_9 && b_1_9);
-    let a_2 = inst delay::<3>(tick, sum_1);
-    let b_2 = inst delay::<3>(tick, carry_1);
-    reg(tick) agree_2: uint<3> initial(0b111) = (agree_2 << 1) | (if !(a_2 ^^ b_2) {1} else {0});
-    let sum_2 = inst delay::<8>(tick, !agree_2.msb());
-    let a_2_9 = inst delay::<9>(tick, a_2);
-    let b_2_9 = inst delay::<9>(tick, b_2);
-    let carry_2 = inst delay::<3>(tick, a_2_9 && b_2_9);
-    let a_3 = inst delay::<3>(tick, sum_2);
-    let b_3 = inst delay::<3>(tick, carry_2);
-    reg(tick) agree_3: uint<3> initial(0b111) = (agree_3 << 1) | (if !(a_3 ^^ b_3) {1} else {0});
-    let sum_3 = inst delay::<8>(tick, !agree_3.msb());
-    let a_3_9 = inst delay::<9>(tick, a_3);
-    let b_3_9 = inst delay::<9>(tick, b_3);
-    let carry_3 = inst delay::<3>(tick, a_3_9 && b_3_9);
-    let return_sum = inst delay::<46>(tick, sum_3);
-    let return_carry = inst delay::<46>(tick, carry_3);
-    let a_4 = inst delay::<3>(tick, return_sum);
-    let b_4 = inst delay::<3>(tick, return_carry);
-    reg(tick) agree_4: uint<3> initial(0b111) = (agree_4 << 1) | (if !(a_4 ^^ b_4) {1} else {0});
-    let sum_4 = inst delay::<8>(tick, !agree_4.msb());
-    let a_4_9 = inst delay::<9>(tick, a_4);
-    let b_4_9 = inst delay::<9>(tick, b_4);
-    let carry_4 = inst delay::<3>(tick, a_4_9 && b_4_9);
-    let a_5 = inst delay::<3>(tick, sum_4);
-    let b_5 = inst delay::<3>(tick, carry_4);
-    reg(tick) agree_5: uint<3> initial(0b111) = (agree_5 << 1) | (if !(a_5 ^^ b_5) {1} else {0});
-    let sum_5 = inst delay::<8>(tick, !agree_5.msb());
-    let a_5_9 = inst delay::<9>(tick, a_5);
-    let b_5_9 = inst delay::<9>(tick, b_5);
-    let carry_5 = inst delay::<3>(tick, a_5_9 && b_5_9);
-    let a_6 = inst delay::<3>(tick, sum_5);
-    let b_6 = inst delay::<3>(tick, carry_5);
-    reg(tick) agree_6: uint<3> initial(0b111) = (agree_6 << 1) | (if !(a_6 ^^ b_6) {1} else {0});
-    let sum_6 = inst delay::<8>(tick, !agree_6.msb());
-    let a_6_9 = inst delay::<9>(tick, a_6);
-    let b_6_9 = inst delay::<9>(tick, b_6);
-    let carry_6 = inst delay::<3>(tick, a_6_9 && b_6_9);
-    let a_7 = inst delay::<3>(tick, sum_6);
-    let b_7 = inst delay::<3>(tick, carry_6);
-    reg(tick) agree_7: uint<3> initial(0b111) = (agree_7 << 1) | (if !(a_7 ^^ b_7) {1} else {0});
-    let sum_7 = inst delay::<7>(tick, !agree_7.msb());
-    let a_7_9 = inst delay::<9>(tick, a_7);
-    let b_7_9 = inst delay::<9>(tick, b_7);
-    let carry_7 = inst delay::<3>(tick, a_7_9 && b_7_9);
-    let s = sum_7;
-    let co = carry_7;
-    Adder8bitOut { s, co }
+    let upper = inst row::<4>(tick, Partial { sum: a, carry: b });
+    // back west to the start of the lower row
+    let back = Partial {
+        sum: inst delay::<47>(tick, upper.sum),
+        carry: inst delay::<46>(tick, upper.carry),
+    };
+    let lower = inst row::<4>(tick, back);
+    Adder8bitOut { s: lower.sum, co: lower.carry }
 }

@@ -134,7 +134,7 @@ MODELS = {
         **STRAIGHT,
         "two pulses in a row": "pulses in consecutive generations are a different construction order at the breaks: outside the model's stated range",
         "broken by a pulse too early": "the second pulse changes a cell of the ring for good: a different circuit from then on",
-    }),
+    }, written=True),
     **{f"clock-{cap.split()[0]}": clock(cap, ring, period, phase, lat) for cap, _, ring, period, phase, _, lat, _ in CLOCKS},
     "single-pulse-gate": Spec(single_pulse_gate, given={"as drawn": {"IN": [1, 2, 3]}, "a pulse after the drawn ones": {"IN": [1, 2, 3]}}),
     "single-pulse-gate-rearm": Spec(single_pulse_gate_rearm, given={"as drawn": {"IN": [1, 4, 5, 6]}},

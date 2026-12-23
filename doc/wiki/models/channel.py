@@ -174,14 +174,14 @@ NO_PORT = "larger array built on empty ground, driven and read at cells that are
 MODELS = {
     "serialiser-8": Spec(serialiser_8, skip={"mirrored": OTHER}),
     "deserialiser-8": Spec(deserialiser_8, variant={"start from rest": {"rest": True}},
-                  skip={"with the serialiser": "driven at the serialiser's inputs, which are no ports of the deserialiser"}),
+                  skip={"with the serialiser": "driven at the serialiser's inputs, which are no ports of the deserialiser"}, written=True),
     "word-splitter-64": Spec(word_splitter_64),
-    "synchroniser": Spec(synchroniser, given={"the sheet's demonstration": {"IN": [1, 4, 5, 6, 7]}}, variant={"from rest": {"rest": True}}),
+    "synchroniser": Spec(synchroniser, given={"the sheet's demonstration": {"IN": [1, 4, 5, 6, 7]}}, variant={"from rest": {"rest": True}}, written=True),
     "rom-parallel": Spec(rom_parallel, variant={"a zero": {"words": ("01", "11")}},
                          skip={"bit line crosses word lines": "driven at the lower end of a bit line, which is no port",
                                "tap removed only": OTHER + ", with a cell that is neither a one nor a zero",
                                "no cell below the bit lines": OTHER + ", without the crossings of the lowest word",
-                               "array of 5 words of 8 bits": NO_PORT}),
+                               "array of 5 words of 8 bits": NO_PORT}, written=True),
     "rom-serial": Spec(rom_serial, variant={"word 01": {"upper": "01"}, "word 10": {"upper": "10"}, "lower word 01": {"lower": "01"}},
-                       skip={"a zero with plain wire": OTHER, "two words of 16 bits": NO_PORT}),
+                       skip={"a zero with plain wire": OTHER, "two words of 16 bits": NO_PORT}, written=True),
 }

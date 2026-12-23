@@ -2,8 +2,9 @@
 
 A `Model` is inputs, registers, delay lines and the logic between them. It can be run, to compare
 it with what GHL did in an IP's experiments (`check_models.py`), and printed as a Spade entity
-(`Model.spade`). The HDL text of the page is therefore the model that was checked against the
-cells, not a second description written beside it.
+(`Model.spade`). A model is one flat body, and so is the text printed from it. A circuit that is
+built of parts is therefore written in Spade by hand (`Spec.written`), as the parts it has; its
+model then stands for the experiments that start from another state than the text does.
 
 Time. Tick t of a model is generation t of the automaton. An input is 1 at tick t when its port's
 cell is excited at generation t; an output likewise. Outputs and logic are functions of the
@@ -56,6 +57,8 @@ class Spec:
     given: dict = field(default_factory=dict)      # {experiment: {input port: generations}}: signals the
     #                                                sheet draws in the wires, for runs "as drawn"
     variant: dict = field(default_factory=dict)    # {experiment: kwargs of build}, e.g. another start state
+    written: bool = False                          # the Spade text is written by hand, hdl/src/NAME.spade;
+    #                                                its ports are the IP's, by `ident`, in any order
 
 
 def ident(name):
@@ -324,6 +327,8 @@ class Model:
         inst = {s.id for s in self.nodes if s.op == "line" and s.anon and s.w > 1 and not self._cyclic(s)}
         one = {s.id for s in self.nodes if s.op == "line" and s.anon and s.w == 1}
         tap = {s.id: s.a[0] for s in self.nodes if s.op == "bit" and s.a[0].id in inst | one}
+        ones = {s.id for s in self.nodes if s.op == "line" and not s.anon and s.w > 1 and s.k == (1 << s.w) - 1 and self._next[s.id].id < s.id
+                and all(x.op == "bit" and x.k == s.w - 1 for x in self.nodes if s in x.a)}
         # names for values used more than once, and for what must stand alone to be typed
         k = 0
         for s in self.nodes:
@@ -356,6 +361,8 @@ class Model:
                 return f"trunc({a[0]} - {a[1]})"
             if s.op in _CMP:
                 return f"({a[0]} {_CMP[s.op]} {a[1]})"
+            if s.op == "bit" and s.a[0].id in ones:
+                return a[0]
             if s.op == "bit":
                 return f"{a[0]}.msb()" if s.k == s.a[0].w - 1 else (f"{a[0]}.lsb()" if s.k == 0 else f"{a[0]}.as_bits()[{s.k}]")
             if s.op == "sel":
@@ -390,6 +397,7 @@ class Model:
         # statements in the order of building; a register whose next value is built after it
         # comes last, and is declared ahead where something before its statement reads it
         now, late, used_delay = [], [], False
+        used_ones = bool(ones)
         for s in self.nodes:
             refs.clear()
             if s.id in tap:
@@ -403,6 +411,9 @@ class Model:
                     late.append((ln, s.name))
             elif s.op in ("reg", "line"):
                 if s.id in inst or s.id in one:
+                    continue
+                if s.id in ones:
+                    now.append((f"let {s.name} = inst delay_ones::<{s.w}>(tick, {bare(ex(self._next[s.id]))});", set(refs), s.name))
                     continue
                 if self._next[s.id].id < s.id:
                     now.append((register(s, s.name), set(refs), s.name))
@@ -425,8 +436,9 @@ class Model:
         outs = list(self.outputs.items())
         cname = "".join(p.capitalize() for p in self.name.split("_")) + "Out"
         o = []
-        if used_delay:
-            o += ["use lib::cells::delay;", ""]
+        uses_of = [f"use lib::cells::{n};" for n, u in (("delay", used_delay), ("delay_ones", used_ones)) if u]
+        if uses_of:
+            o += uses_of + [""]
         o += [f"/// {t}".rstrip() for t in self.doc.splitlines()]
         def listed(head, items, tail, indent=""):
             """`head item, item tail` on one line, or an item a line where that is too long."""
@@ -454,17 +466,3 @@ def _balanced(e):
         if d < 0:
             return False
     return d == 0
-
-
-CELLS = '''//! What every model of the component basis is made of.
-//!
-//! One clock is one generation of the automaton: `tick`. An input is true in the generation in
-//! which its port's cell is excited, and so is an output. A wire of n cells is n registers.
-
-/// `x`, N generations later: a wire of N cells, or any path that takes N generations.
-/// The line is empty at the start.
-pub entity delay<#uint N>(tick: clock, x: bool) -> bool {
-    reg(tick) line: uint<N> initial(0) = (line << 1) | (if x {1} else {0});
-    line.msb()
-}
-'''

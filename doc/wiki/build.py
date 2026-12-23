@@ -308,11 +308,11 @@ def ip_section(p, g, col, results, hdl):
     if p.behaviour:
         o.append(f"<h4>Behaviour</h4><pre>{esc(p.behaviour.strip())}</pre>")
     if p.id in hdl:
-        text, done, skipped, compiled = hdl[p.id]
+        text, written, done, skipped, compiled = hdl[p.id]
         n = len(p.experiments)
-        note = (f"Printed from the model that, run a clock a generation, gives what GHL gave in {'all ' + str(n) if len(done) == n else str(len(done)) + ' of the ' + str(n)} experiments below."
-                + f" Compiled by Spade, the text does so in {len(compiled) if len(compiled) < len(done) else 'all'} of them"
-                + ("; the others start from another state than the text's." if len(compiled) < len(done) else ".")
+        count = lambda k: f"all {n}" if k == n else f"{k} of the {n}"
+        note = (f"Compiled by Spade and run a clock a generation, it gives what GHL gave in {count(len(compiled))} experiments below."
+                + (f" {len(done) - len(compiled)} more {'starts' if len(done) - len(compiled) == 1 else 'start'} from another state than the text's; a model of the same circuit that starts there gives GHL's result." if len(compiled) < len(done) else "")
                 + (" Not covered: " + "; ".join(f"<b>{esc(k)}</b> ({para(v)})" for k, v in skipped.items()) + "." if skipped else ""))
         o.append(f'<h4>Model in Spade</h4><pre class="hdl">{highlight(text.strip())}</pre><p class="q">{note}</p>')
     if p.limits:
@@ -379,29 +379,26 @@ def load_hdl(ips):
     Verilog run against the experiments too."""
     import check_models as CM
     import check_verilog as CV
-    import rtl
     src = os.path.join(HERE, "hdl", "src")
     os.makedirs(src, exist_ok=True)
-    for f in os.listdir(src):
-        if f.endswith(".spade"):
-            os.remove(os.path.join(src, f))
     out, mods = {}, ["cells"]
     for id, (p, spec) in CM.load().items():
         try:
             done, skipped = CM.cover(p, spec)
         except AssertionError as e:
             raise SystemExit(f"model: {e}")
-        m = spec.build()
-        text = m.spade()
-        out[id] = (text, done, skipped)
-        mods.append(m.name)
-        with open(os.path.join(src, m.name + ".spade"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
-    with open(os.path.join(src, "cells.spade"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(rtl.CELLS)
+        name, text = CM.text(spec)
+        out[id] = (text, spec.written, done, skipped)
+        mods.append(name)
+        if not spec.written:
+            with open(os.path.join(src, name + ".spade"), "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+    stray = {f for f in os.listdir(src) if f.endswith(".spade")} - {f"{n}.spade" for n in mods} - {"main.spade"}
+    if stray:
+        raise SystemExit(f"hdl/src: no model has {', '.join(sorted(stray))}")
     with open(os.path.join(src, "main.spade"), "w", encoding="utf-8", newline="\n") as f:
         f.write("//! Behavioural models of the Hutton32b component basis, one entity a component.\n"
-                "//! Printed by doc/wiki/build.py from the models of models/; do not edit.\n\n"
+                "//! Written by doc/wiki/build.py: the list of the models.\n\n"
                 + "".join(f"mod {n};\n" for n in mods))
     with open(os.path.join(HERE, "hdl", "swim.toml"), "w", encoding="utf-8", newline="\n") as f:
         f.write('name = "component_basis"\n')
@@ -465,7 +462,7 @@ def main():
     legend = "".join(f'<tr><td><span class="sw" style="background:{hexcol(col[s])}"></span></td><td>{s}</td><td>{esc(STATE_NAMES[s])}</td></tr>' for s in [0, 8] + list(range(9, 32)))
     page = TEMPLATE.replace("{NAV}", "".join(nav)).replace("{BODY}", "".join(body)).replace("{LEGEND}", legend) \
         .replace("{N_IP}", str(len(ips))).replace("{N_EXP}", str(n_exp)) \
-        .replace("{STATES}", json.dumps(STATE_NAMES)).replace("{CHARS}", S.CHARS).replace("{N_HDL}", str(len(hdl))).replace("{CELLS}", highlight(__import__("rtl").CELLS.strip())).replace("{FRAME_FIG}", frame_figure()).replace("{N_FIND}", str(sum(len(p.findings) for p in ips))).replace("{SPADE}", esc(spade_version)).replace("{N_COMP}", str(sum(len(x[3]) for x in hdl.values()))).replace("{N_MODEL}", str(sum(len(x[1]) for x in hdl.values()))).replace("{N_PIT}", str(sum(isinstance(f, I.Pitfall) for p in ips for f in p.findings)))
+        .replace("{STATES}", json.dumps(STATE_NAMES)).replace("{CHARS}", S.CHARS).replace("{N_HDL}", str(len(hdl))).replace("{CELLS}", highlight(open(os.path.join(HERE, "hdl", "src", "cells.spade"), encoding="utf-8").read().strip())).replace("{FRAME_FIG}", frame_figure()).replace("{N_FIND}", str(sum(len(p.findings) for p in ips))).replace("{SPADE}", esc(spade_version)).replace("{N_WRIT}", str(sum(x[1] for x in hdl.values()))).replace("{N_COMP}", str(sum(len(x[4]) for x in hdl.values()))).replace("{N_MODEL}", str(sum(len(x[2]) for x in hdl.values()))).replace("{N_PIT}", str(sum(isinstance(f, I.Pitfall) for p in ips for f in p.findings)))
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write(page)
     print(f"{OUT}: {len(ips)} IPs, {n_exp} experiments ({ran} run now), {len(hdl)} models, {len(page) // 1024} KB, {time.time() - t0:.0f} s")

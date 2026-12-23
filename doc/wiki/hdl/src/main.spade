@@ -1,5 +1,5 @@
 //! Behavioural models of the Hutton32b component basis, one entity a component.
-//! Printed by doc/wiki/build.py from the models of models/; do not edit.
+//! Written by doc/wiki/build.py: the list of the models.
 
 mod cells;
 mod programmable_delay;

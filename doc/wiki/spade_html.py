@@ -21,6 +21,7 @@ TOKEN = re.compile(r"""
   | (?P<comment>//[^\n]*)
   | (?P<block>/\*)
   | (?P<string>"[^"]*")
+  | (?P<infix>`\w+`)
   | (?P<number>[0-9]\w*)
   | (?P<ident>[^\W\d]\w*)
   | (?P<op>&&|\|\||\^\^|[!=><]=|->|=>|\.\.|(?:<<|>>|[+\-*])\.?|[&|^=!><~\#/%])
@@ -51,7 +52,7 @@ def tokens(text):
 def classes(toks):
     """The class letter of every token, None for plain ones."""
     code = [i for i, (k, _) in enumerate(toks) if k not in ("space", "comment")]
-    out = [{"comment": "c", "string": "s", "number": "n", "op": "o"}.get(k) for k, _ in toks]
+    out = [{"comment": "c", "string": "s", "number": "n", "op": "o", "infix": "f"}.get(k) for k, _ in toks]
     generic, use = 0, False                      # depth of <...> around types; inside a `use` statement
     for j, i in enumerate(code):
         kind, t = toks[i]

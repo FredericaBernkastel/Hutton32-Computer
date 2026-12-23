@@ -28,7 +28,7 @@ check every statement:
 | `check_models.py` | `python check_models.py [module ...]`: runs every model against its IP's experiments; `--spade ID` prints one model's Spade text. |
 | `build.py`, `page.template` | `python build.py [--cached]`: runs everything and writes `component-basis.html` and `hdl/`. With `--cached`, only the experiments that changed (`out/`, not in git). |
 | `spade_html.py` | Marks the tokens of the Spade listings on the page, in the classes of Spade's own editor grammar. |
-| `hdl/` | The models as Spade, a project (`swim.toml`, `src/*.spade`), printed by `build.py`; `compile.mjs` compiles it to `build/component_basis.sv` with the Spade compiler of `package.json` (its WebAssembly build, for Node; `npm ci --ignore-scripts` here installs it, in this folder only). |
+| `hdl/` | The models as Spade, a project (`swim.toml`, `src/*.spade`): written by hand where a circuit is built of parts (`Spec.written`, and `cells.spade`), printed by `build.py` where it is not; `compile.mjs` compiles it to `build/component_basis.sv` with the Spade compiler of `package.json` (its WebAssembly build, for Node; `npm ci --ignore-scripts` here installs it, in this folder only). |
 | `check_verilog.py` | `python check_verilog.py [module ...]`: compiles `hdl/` and runs the Verilog on the experiments. No simulator is needed: it translates the few forms the compiler writes, and refuses any other. |
 | `TERMS.md`, `lint_terms.py` | The reference's wording: bit order stated in time (LSB first, MSB first), standard terms, the table of names. The sheet's captions are flawed (endianness mixed up, terms of their own, drawings that follow a circuit's direction), so their words stand only in an IP's `sheet` field and in quotations; `python lint_terms.py` finds the rest, and `build.py` writes no page that has any. |
 
@@ -96,8 +96,11 @@ experiment, do not guess.
 
 `rtl.py` describes a component at its ports as registers, delay lines and logic, one clock a
 generation. `check_models.py` runs each model against the experiments of its IP: driven at the
-same generations, its outputs must be 1 at exactly the generations GHL gave. Only then is the
-model printed as Spade. What a model leaves out is named in its `Spec.skip` with the reason
+same generations, its outputs must be 1 at exactly the generations GHL gave. Then the
+model is printed as Spade. A model is one flat body, which is no way to describe eight equal
+stages: a circuit that is built of parts is written in Spade by hand, with an entity a part, and
+its `Spec` says `written=True`. `check_verilog.py` holds both kinds to the experiments once
+compiled, and a written text to its model on random input. What a model leaves out is named in its `Spec.skip` with the reason
 (a circuit altered by the experiment, an input outside the stated range).
 
 ## Looking at the sheet

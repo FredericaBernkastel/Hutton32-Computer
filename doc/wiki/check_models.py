@@ -33,6 +33,15 @@ def load(names=None):
     return out
 
 
+def text(spec):
+    """(the entity's name, its Spade text): the file written by hand, or what the model prints."""
+    m = spec.build()
+    if not spec.written:
+        return m.name, m.spade()
+    with open(os.path.join(HERE, "hdl", "src", m.name + ".spade"), encoding="utf-8") as f:
+        return m.name, f.read()
+
+
 def cover(ip, spec, build=None):
     """Run every experiment the model covers (`build`: another maker of what is run); ([covered names], {skipped: reason}). Raises
     AssertionError where the model and the experiment disagree."""
@@ -74,7 +83,7 @@ def main():
     args = sys.argv[1:]
     if args[:1] == ["--spade"]:
         found = load()
-        print(found[args[1]][1].build().spade())
+        print(text(found[args[1]][1])[1])
         return
     bad = 0
     for n in args or modules():
@@ -82,7 +91,7 @@ def main():
             t = time.time()
             try:
                 done, skipped = cover(ip, spec)
-                spec.build().spade()
+                text(spec)
                 print(f"ok    {n}: {id}: {len(done)} of {len(ip.experiments)} experiments" + (f", skipped: {', '.join(skipped)}" if skipped else "") + f", {time.time() - t:.1f} s")
             except AssertionError as e:
                 bad += 1

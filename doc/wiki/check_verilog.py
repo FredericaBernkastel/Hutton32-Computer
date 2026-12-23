@@ -4,7 +4,7 @@
 (`hdl/build/component_basis.sv`). Here that Verilog is run, a clock a generation, on the
 experiments of the IPs, and its outputs are compared with GHL's as the models' are
 (`check_models.cover`). So what is checked is the printed text as compiled, not the model it was
-printed from.
+printed from. A text written by hand is besides compared with the model on noise.
 
 The compiler writes a small part of the language: wires, constants, registers with a start value,
 instances, and one operation a line. That part is translated to Python here, and nothing else: a
@@ -13,6 +13,7 @@ does not fit is an error, never a guess."""
 import dataclasses
 import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -288,20 +289,51 @@ def compile_spade():
     return lock["packages"]["node_modules/@spade-lang/spade"]["version"]
 
 
+def output_fields(name, text):
+    """The fields of the struct an entity returns, in order; None where it returns one bool."""
+    out = re.search(rf"pub entity {name}\((?:[^()]|\([^()]*\))*\) -> (\w+)", text).group(1)
+    if out == "bool":
+        return None
+    where = re.search(rf"use lib::(\w+)::{out};", text)
+    if where:
+        with open(os.path.join(HERE, "hdl", "src", where.group(1) + ".spade"), encoding="utf-8") as f:
+            text = f.read()
+    body = re.search(rf"pub struct {out} \{{(.*?)\}}", text, re.S).group(1)
+    return [f.split(":")[0].strip() for f in re.sub(r"//[^\n]*", "", body).split(",") if f.strip()]
+
+
+def same_on_noise(id, model, compiled, n=6000):
+    """A text written by hand and the model of the same circuit are two descriptions: they must
+    agree on any input, so also on noise, sparse and dense, far outside what the ports ask for."""
+    rng = random.Random(id)
+    for density in (0.002, 0.02, 0.1, 0.3, 0.5, 0.9):
+        drive = {p: [t for t in range(n) if rng.random() < density * rng.choice((0.3, 1))] for p in model.inputs}
+        a, b = model.run(drive, n), compiled.run(drive, n)
+        for p in a:
+            if a[p] != b[p]:
+                first = min(set(a[p]) ^ set(b[p]))
+                raise AssertionError(f"{id}: on noise of density {density} the text and the model differ at {p} from generation {first} on")
+
+
 def cover(name):
     """{ip id: (covered, skipped)} of a module: `check_models.cover` with the compiled entity."""
     import check_models as CM
+    import rtl
     modules, out = parse(open(SV, encoding="utf-8").read()), {}
     for id, (ip, spec) in CM.load([name]).items():
         t = time.time()
         m = spec.build()
-        text = m.spade()                                 # printing settles the names
-        c = Compiled(modules, f"component_basis::{m.name}::{m.name}", *({p: x.name for p, x in ports.items()} for ports in (m.inputs, m.outputs)))
-        s = re.search(r"pub struct \w+ \{(.*?)\}", text, re.S)
-        if s and [f.split(":")[0].strip() for f in s.group(1).split(",") if f.strip()] != list(c.outputs.values()):
-            raise Unknown(f"{id}: the fields of the output are in another order than the model's")
+        name, text = CM.text(spec)                       # printing settles the names of the ports
+        named = (lambda p, x: rtl.ident(p)) if spec.written else (lambda p, x: x.name)
+        ins, outs = ({named(p, x): p for p, x in ports.items()} for ports in (m.inputs, m.outputs))
+        fields = output_fields(name, text)
+        if fields and set(fields) != set(outs) or not fields and len(outs) != 1:
+            raise Unknown(f"{id}: the entity gives {fields or 'one value'}, the component {sorted(outs)}")
+        c = Compiled(modules, f"component_basis::{name}::{name}", {p: n for n, p in ins.items()}, {outs[f]: f for f in fields or outs})
         other = {k: "starts from another state than the printed text" for k in spec.variant if k not in spec.skip}
         done, skipped = CM.cover(ip, dataclasses.replace(spec, skip={**spec.skip, **other}, variant={}), build=lambda: c)
+        if spec.written:
+            same_on_noise(id, spec.build(), c)
         out[id] = (done, skipped, len(ip.experiments), time.time() - t)
     return out
 

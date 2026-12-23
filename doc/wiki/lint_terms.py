@@ -95,7 +95,7 @@ def lint(names=None):
                 for word, instead in hits(text or ""):
                     bad.append(f"{name}: {p.id}: {where}: “{word}” -> {instead}")
             if p.id in models:
-                spade = models[p.id][1].build().spade()
+                spade = CM.text(models[p.id][1])[1]
                 for word, instead in hits(spade):
                     bad.append(f"{name}: {p.id}: model: “{word}” -> {instead}")
     return bad
